@@ -6,7 +6,7 @@ import path from "node:path";
 import fs from "node:fs";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
 import * as schema from "./schema";
-import { seedInitialData } from "./seed";
+import { seedInitialData, ensureCustomProgram } from "./seed";
 
 type DrizzleDB = PgliteDatabase<typeof schema>;
 
@@ -161,6 +161,7 @@ export async function getDb(): Promise<DrizzleDB> {
         await sql(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
         await sql(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
         await sql(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
+        await ensureCustomProgram(db);
       }
       globalForDb.__budokliftDb = db;
       return db;
@@ -185,6 +186,7 @@ export async function getDb(): Promise<DrizzleDB> {
     globalForDb.__budokliftDb = db;
 
     await seedInitialData(db);
+    await ensureCustomProgram(db);
     return db;
   })();
 

@@ -358,4 +358,155 @@ export async function seedInitialData(db: any) {
     { sessionId: pastSession2.id, exerciseId: benchId, setNumber: 2, weightKg: 70, reps: 8, completed: true, isPr: false },
     { sessionId: pastSession2.id, exerciseId: latRaiseId, setNumber: 1, weightKg: 10, reps: 15, completed: true, isPr: true },
   ]);
+
+  await ensureCustomProgram(db);
+}
+
+/**
+ * Idempotently ensures Marvin's 3-Day Mon/Wed/Fri Aesthetic Full-Body Program
+ * (all exercises with RIR & rest notes + Day A/B/C templates) exists in the DB.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function ensureCustomProgram(db: any) {
+  const existingTemplates = await db
+    .select({ name: schema.workoutTemplates.name })
+    .from(schema.workoutTemplates)
+    .where(eq(schema.workoutTemplates.userId, DEFAULT_USER_ID));
+
+  const tplNames = new Set(existingTemplates.map((t: { name: string }) => t.name));
+  if (
+    tplNames.has("Day A — Monday") &&
+    tplNames.has("Day B — Wednesday") &&
+    tplNames.has("Day C — Friday")
+  ) {
+    return;
+  }
+
+  const existingExercises = await db
+    .select()
+    .from(schema.exercises)
+    .where(eq(schema.exercises.userId, DEFAULT_USER_ID));
+
+  const exByName = new Map<string, number>();
+  for (const ex of existingExercises) {
+    exByName.set(ex.name, ex.id);
+  }
+
+  const programExercises = [
+    { name: "Incline Barbell or Dumbbell Press", muscleGroup: "Chest", equipment: "Barbell", pinnedNote: "2 working sets × 6–10 reps · 1–2 RIR | 2–3 min rest" },
+    { name: "Wide-Grip Lat Pulldown", muscleGroup: "Back", equipment: "Cable", pinnedNote: "2 working sets × 8–12 reps · 1 RIR | 2 min rest" },
+    { name: "Cable Lateral Raise", muscleGroup: "Shoulders", equipment: "Cable", pinnedNote: "3 working sets × 12–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Barbell Squat or Hack Squat", muscleGroup: "Quads", equipment: "Barbell", pinnedNote: "2 working sets × 6–10 reps · 1–2 RIR | 3 min rest" },
+    { name: "Lying Hamstring Curl", muscleGroup: "Hamstrings", equipment: "Machine", pinnedNote: "2 working sets × 10–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Standing Barbell or Preacher Curl", muscleGroup: "Biceps", equipment: "Barbell", pinnedNote: "2 working sets × 8–12 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Overhead Cable Triceps Extension", muscleGroup: "Triceps", equipment: "Cable", pinnedNote: "2 working sets × 10–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Cable Crunches", muscleGroup: "Core", equipment: "Cable", pinnedNote: "3 working sets × 12–15 reps · 0–1 RIR | 60 sec rest" },
+
+    { name: "Chest-Supported Row", muscleGroup: "Back", equipment: "Machine", pinnedNote: "2 working sets × 8–12 reps · 1 RIR | 2 min rest" },
+    { name: "Flat Dumbbell Press or Machine Chest Press", muscleGroup: "Chest", equipment: "Dumbbell", pinnedNote: "2 working sets × 8–12 reps · 1 RIR | 2 min rest" },
+    { name: "Machine Lateral Raise", muscleGroup: "Shoulders", equipment: "Machine", pinnedNote: "3 working sets × 12–20 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Reverse Pec Deck or Face Pulls", muscleGroup: "Rear Delts", equipment: "Machine", pinnedNote: "2 working sets × 12–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Romanian Deadlift (RDL) or Hip Thrust", muscleGroup: "Hamstrings", equipment: "Barbell", pinnedNote: "2 working sets × 8–10 reps · 1–2 RIR | 2–3 min rest" },
+    { name: "Seated Leg Extension", muscleGroup: "Quads", equipment: "Machine", pinnedNote: "2 working sets × 12–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Cable Forearm Routine (Flexors + Extensors)", muscleGroup: "Forearms", equipment: "Cable", pinnedNote: "2 working sets × 12–15 reps each · 0–1 RIR | 60 sec rest" },
+    { name: "Hanging Leg Raises", muscleGroup: "Core", equipment: "Bodyweight", pinnedNote: "2 working sets × 12–15 reps · 0–1 RIR | 60 sec rest" },
+
+    { name: "Incline Dumbbell Press", muscleGroup: "Chest", equipment: "Dumbbell", pinnedNote: "2 working sets × 8–12 reps · 1 RIR | 2 min rest" },
+    { name: "Single-Arm Cable Lat Pulldown", muscleGroup: "Back", equipment: "Cable", pinnedNote: "2 working sets × 10–12 reps · 1 RIR | 90 sec rest" },
+    { name: "45-Degree Leg Press", muscleGroup: "Quads", equipment: "Machine", pinnedNote: "2 working sets × 10–12 reps · 1 RIR | 2 min rest" },
+    { name: "Cable Rope Hammer Curl", muscleGroup: "Biceps", equipment: "Cable", pinnedNote: "2 working sets × 12–15 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Cable Rope Triceps Pushdown", muscleGroup: "Triceps", equipment: "Cable", pinnedNote: "2 working sets × 10–12 reps · 0–1 RIR | 90 sec rest" },
+    { name: "Cable Forearm Routine + Cable Crunches", muscleGroup: "Core", equipment: "Cable", pinnedNote: "2 working sets × 12–15 reps each · 0–1 RIR | 60 sec rest" },
+  ];
+
+  const missingExercises = programExercises.filter((ex) => !exByName.has(ex.name));
+  if (missingExercises.length > 0) {
+    const inserted = await db
+      .insert(schema.exercises)
+      .values(
+        missingExercises.map((ex) => ({
+          userId: DEFAULT_USER_ID,
+          ...ex,
+          isCustom: false,
+        }))
+      )
+      .returning();
+    for (const ex of inserted) {
+      exByName.set(ex.name, ex.id);
+    }
+  }
+
+  const splits: Array<{
+    name: string;
+    focus: string;
+    items: Array<{ name: string; sets: number; reps: number }>;
+  }> = [
+    {
+      name: "Day A — Monday",
+      focus: "Upper Chest, Width & Quads",
+      items: [
+        { name: "Incline Barbell or Dumbbell Press", sets: 2, reps: 8 },
+        { name: "Wide-Grip Lat Pulldown", sets: 2, reps: 10 },
+        { name: "Cable Lateral Raise", sets: 3, reps: 15 },
+        { name: "Barbell Squat or Hack Squat", sets: 2, reps: 8 },
+        { name: "Lying Hamstring Curl", sets: 2, reps: 12 },
+        { name: "Standing Barbell or Preacher Curl", sets: 2, reps: 10 },
+        { name: "Overhead Cable Triceps Extension", sets: 2, reps: 12 },
+        { name: "Cable Crunches", sets: 3, reps: 15 },
+      ],
+    },
+    {
+      name: "Day B — Wednesday",
+      focus: "Back Thickness, Rear Delts & Hinge",
+      items: [
+        { name: "Chest-Supported Row", sets: 2, reps: 10 },
+        { name: "Flat Dumbbell Press or Machine Chest Press", sets: 2, reps: 10 },
+        { name: "Machine Lateral Raise", sets: 3, reps: 15 },
+        { name: "Reverse Pec Deck or Face Pulls", sets: 2, reps: 15 },
+        { name: "Romanian Deadlift (RDL) or Hip Thrust", sets: 2, reps: 10 },
+        { name: "Seated Leg Extension", sets: 2, reps: 15 },
+        { name: "Cable Forearm Routine (Flexors + Extensors)", sets: 2, reps: 15 },
+        { name: "Hanging Leg Raises", sets: 2, reps: 15 },
+      ],
+    },
+    {
+      name: "Day C — Friday",
+      focus: "Aesthetic Triangle & Arm Pump",
+      items: [
+        { name: "Incline Dumbbell Press", sets: 2, reps: 10 },
+        { name: "Single-Arm Cable Lat Pulldown", sets: 2, reps: 12 },
+        { name: "Cable Lateral Raise", sets: 3, reps: 15 },
+        { name: "45-Degree Leg Press", sets: 2, reps: 12 },
+        { name: "Lying Hamstring Curl", sets: 2, reps: 12 },
+        { name: "Cable Rope Hammer Curl", sets: 2, reps: 15 },
+        { name: "Cable Rope Triceps Pushdown", sets: 2, reps: 12 },
+        { name: "Cable Forearm Routine + Cable Crunches", sets: 2, reps: 15 },
+      ],
+    },
+  ];
+
+  for (const split of splits) {
+    if (tplNames.has(split.name)) continue;
+    const [createdTpl] = await db
+      .insert(schema.workoutTemplates)
+      .values({
+        userId: DEFAULT_USER_ID,
+        name: split.name,
+        focus: split.focus,
+        isFavorite: true,
+      })
+      .returning();
+
+    await db.insert(schema.templateExercises).values(
+      split.items
+        .filter((item) => exByName.has(item.name))
+        .map((item, idx) => ({
+          templateId: createdTpl.id,
+          exerciseId: exByName.get(item.name)!,
+          orderIndex: idx,
+          defaultSets: item.sets,
+          defaultReps: item.reps,
+        }))
+    );
+  }
 }
