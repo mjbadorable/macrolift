@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Download, Smartphone, Calculator, Sun, Moon } from "lucide-react";
 import type { GoalMode, Profile } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
+import { NumericInput } from "./NumericInput";
 
 interface SettingsModalProps {
   open: boolean;
@@ -122,30 +123,33 @@ export function SettingsModal({
           <div className="grid grid-cols-3 gap-2 text-xs">
             <label className="space-y-1">
               <span className="bl-muted">Age</span>
-              <input
-                type="number"
+              <NumericInput
                 value={age}
-                onChange={(e) => setAge(Number(e.target.value))}
-                className="w-full rounded-xl px-2.5 py-1.5 bl-card font-bold"
+                onChange={setAge}
+                max={100}
+                placeholder="25"
+                className="w-full rounded-xl px-2.5 py-2 bl-card font-bold"
               />
             </label>
             <label className="space-y-1">
               <span className="bl-muted">Height (cm)</span>
-              <input
-                type="number"
+              <NumericInput
                 value={heightCm}
-                onChange={(e) => setHeightCm(Number(e.target.value))}
-                className="w-full rounded-xl px-2.5 py-1.5 bl-card font-bold"
+                onChange={setHeightCm}
+                max={250}
+                placeholder="172"
+                className="w-full rounded-xl px-2.5 py-2 bl-card font-bold"
               />
             </label>
             <label className="space-y-1">
               <span className="bl-muted">Weight (kg)</span>
-              <input
-                type="number"
-                step="0.1"
+              <NumericInput
                 value={weightKg}
-                onChange={(e) => setWeightKg(Number(e.target.value))}
-                className="w-full rounded-xl px-2.5 py-1.5 bl-card font-bold"
+                onChange={setWeightKg}
+                allowDecimal
+                max={300}
+                placeholder="74.2"
+                className="w-full rounded-xl px-2.5 py-2 bl-card font-bold"
               />
             </label>
           </div>
@@ -205,38 +209,38 @@ export function SettingsModal({
           <div className="grid grid-cols-4 gap-2">
             <label className="space-y-1 text-center">
               <span className="bl-muted">kcal</span>
-              <input
-                type="number"
+              <NumericInput
                 value={targetCalories}
-                onChange={(e) => setTargetCalories(Number(e.target.value))}
-                className="w-full text-center rounded-xl py-1.5 bl-card font-bold"
+                onChange={setTargetCalories}
+                max={8000}
+                className="w-full text-center rounded-xl py-2 bl-card font-bold"
               />
             </label>
             <label className="space-y-1 text-center">
               <span className="text-emerald-400">Protein</span>
-              <input
-                type="number"
+              <NumericInput
                 value={targetProtein}
-                onChange={(e) => setTargetProtein(Number(e.target.value))}
-                className="w-full text-center rounded-xl py-1.5 bl-card font-bold"
+                onChange={setTargetProtein}
+                max={500}
+                className="w-full text-center rounded-xl py-2 bl-card font-bold"
               />
             </label>
             <label className="space-y-1 text-center">
               <span className="text-sky-400">Carbs</span>
-              <input
-                type="number"
+              <NumericInput
                 value={targetCarbs}
-                onChange={(e) => setTargetCarbs(Number(e.target.value))}
-                className="w-full text-center rounded-xl py-1.5 bl-card font-bold"
+                onChange={setTargetCarbs}
+                max={1000}
+                className="w-full text-center rounded-xl py-2 bl-card font-bold"
               />
             </label>
             <label className="space-y-1 text-center">
               <span className="text-amber-400">Fat</span>
-              <input
-                type="number"
+              <NumericInput
                 value={targetFat}
-                onChange={(e) => setTargetFat(Number(e.target.value))}
-                className="w-full text-center rounded-xl py-1.5 bl-card font-bold"
+                onChange={setTargetFat}
+                max={300}
+                className="w-full text-center rounded-xl py-2 bl-card font-bold"
               />
             </label>
           </div>

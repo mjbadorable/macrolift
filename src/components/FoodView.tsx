@@ -5,6 +5,7 @@ import { Sparkles, PenLine, Copy, Plus, Trash2, Pencil, X, BookmarkCheck, Scale,
 import type { FoodLog, MealSlot, Profile, SavedMeal } from "@/lib/types";
 import type { FoodModalMode } from "./AiFoodModal";
 import { CustomSelect } from "./CustomSelect";
+import { NumericInput } from "./NumericInput";
 
 interface FoodViewProps {
   date: string;
@@ -312,49 +313,37 @@ export function FoodView({
             <div className="grid grid-cols-4 gap-2 text-xs">
               <label className="space-y-1 text-center">
                 <span className="bl-muted">kcal</span>
-                <input
-                  type="number"
-                  min={0}
+                <NumericInput
                   value={editingLog.calories}
-                  onChange={(e) =>
-                    setEditingLog({ ...editingLog, calories: Number(e.target.value) || 0 })
-                  }
+                  max={10000}
+                  onChange={(v) => setEditingLog({ ...editingLog, calories: v })}
                   className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                 />
               </label>
               <label className="space-y-1 text-center">
                 <span className="text-emerald-400">Protein</span>
-                <input
-                  type="number"
-                  min={0}
+                <NumericInput
                   value={editingLog.protein}
-                  onChange={(e) =>
-                    setEditingLog({ ...editingLog, protein: Number(e.target.value) || 0 })
-                  }
+                  max={500}
+                  onChange={(v) => setEditingLog({ ...editingLog, protein: v })}
                   className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                 />
               </label>
               <label className="space-y-1 text-center">
                 <span className="text-sky-400">Carbs</span>
-                <input
-                  type="number"
-                  min={0}
+                <NumericInput
                   value={editingLog.carbs}
-                  onChange={(e) =>
-                    setEditingLog({ ...editingLog, carbs: Number(e.target.value) || 0 })
-                  }
+                  max={1000}
+                  onChange={(v) => setEditingLog({ ...editingLog, carbs: v })}
                   className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                 />
               </label>
               <label className="space-y-1 text-center">
                 <span className="text-amber-400">Fat</span>
-                <input
-                  type="number"
-                  min={0}
+                <NumericInput
                   value={editingLog.fat}
-                  onChange={(e) =>
-                    setEditingLog({ ...editingLog, fat: Number(e.target.value) || 0 })
-                  }
+                  max={500}
+                  onChange={(v) => setEditingLog({ ...editingLog, fat: v })}
                   className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                 />
               </label>
@@ -414,61 +403,37 @@ export function FoodView({
                 <div className="grid grid-cols-4 gap-2 text-xs">
                   <label className="space-y-1 text-center">
                     <span className="bl-muted">kcal</span>
-                    <input
-                      type="number"
-                      min={0}
+                    <NumericInput
                       value={editingFav.calories}
-                      onChange={(e) =>
-                        setEditingFav({
-                          ...editingFav,
-                          calories: Number(e.target.value) || 0,
-                        })
-                      }
+                      max={10000}
+                      onChange={(v) => setEditingFav({ ...editingFav, calories: v })}
                       className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                     />
                   </label>
                   <label className="space-y-1 text-center">
                     <span className="text-emerald-400">Protein</span>
-                    <input
-                      type="number"
-                      min={0}
+                    <NumericInput
                       value={editingFav.protein}
-                      onChange={(e) =>
-                        setEditingFav({
-                          ...editingFav,
-                          protein: Number(e.target.value) || 0,
-                        })
-                      }
+                      max={500}
+                      onChange={(v) => setEditingFav({ ...editingFav, protein: v })}
                       className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                     />
                   </label>
                   <label className="space-y-1 text-center">
                     <span className="text-sky-400">Carbs</span>
-                    <input
-                      type="number"
-                      min={0}
+                    <NumericInput
                       value={editingFav.carbs}
-                      onChange={(e) =>
-                        setEditingFav({
-                          ...editingFav,
-                          carbs: Number(e.target.value) || 0,
-                        })
-                      }
+                      max={1000}
+                      onChange={(v) => setEditingFav({ ...editingFav, carbs: v })}
                       className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                     />
                   </label>
                   <label className="space-y-1 text-center">
                     <span className="text-amber-400">Fat</span>
-                    <input
-                      type="number"
-                      min={0}
+                    <NumericInput
                       value={editingFav.fat}
-                      onChange={(e) =>
-                        setEditingFav({
-                          ...editingFav,
-                          fat: Number(e.target.value) || 0,
-                        })
-                      }
+                      max={500}
+                      onChange={(v) => setEditingFav({ ...editingFav, fat: v })}
                       className="w-full text-center rounded-xl py-2 font-bold bl-card-2"
                     />
                   </label>

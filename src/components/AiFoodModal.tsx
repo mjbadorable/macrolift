@@ -5,6 +5,7 @@ import { Sparkles, Camera, PenLine, X, Loader2, Scale, ScanBarcode, Search } fro
 import type { MealSlot } from "@/lib/types";
 import { SCALE_FOODS_PER_100G, scaleMacrosByGrams, type Per100gFood } from "@/lib/nutrition";
 import { CustomSelect } from "./CustomSelect";
+import { NumericInput } from "./NumericInput";
 
 export type FoodModalMode = "scale" | "barcode" | "ai" | "manual";
 
@@ -543,12 +544,11 @@ export function AiFoodModal({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold bl-muted">Weight on Scale</span>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min={0}
-                    max={5000}
+                  <NumericInput
                     value={scaleGrams}
-                    onChange={(e) => updateScaleGrams(Number(e.target.value) || 0)}
+                    max={5000}
+                    onChange={updateScaleGrams}
+                    ariaLabel="Weight in grams"
                     className="w-24 text-center rounded-xl py-1.5 text-sm font-extrabold bl-card tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <span className="text-xs font-extrabold bl-muted">grams</span>
@@ -652,12 +652,11 @@ export function AiFoodModal({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold bl-muted">Portion Weight</span>
                   <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      min={0}
-                      max={5000}
+                    <NumericInput
                       value={scaleGrams}
-                      onChange={(e) => updateScaleGrams(Number(e.target.value) || 0)}
+                      max={5000}
+                      onChange={updateScaleGrams}
+                      ariaLabel="Portion weight in grams"
                       className="w-24 text-center rounded-xl py-1.5 text-sm font-extrabold bl-card tabular-nums"
                     />
                     <span className="text-xs font-extrabold bl-muted">grams</span>
@@ -789,46 +788,42 @@ export function AiFoodModal({
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            <div className="space-y-1">
-              <label className="text-xs bl-muted block text-center">kcal</label>
-              <input
-                type="number"
-                min={0}
+            <label className="space-y-1">
+              <span className="text-xs bl-muted block text-center">kcal</span>
+              <NumericInput
                 value={calories}
-                onChange={(e) => setCalories(Number(e.target.value))}
+                max={10000}
+                onChange={setCalories}
                 className="w-full text-center rounded-xl py-2 text-xs font-bold bl-card-2"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-emerald-400 block text-center">Protein</label>
-              <input
-                type="number"
-                min={0}
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs text-emerald-400 block text-center">Protein</span>
+              <NumericInput
                 value={protein}
-                onChange={(e) => setProtein(Number(e.target.value))}
+                max={500}
+                onChange={setProtein}
                 className="w-full text-center rounded-xl py-2 text-xs font-bold bl-card-2"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-sky-400 block text-center">Carbs</label>
-              <input
-                type="number"
-                min={0}
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs text-sky-400 block text-center">Carbs</span>
+              <NumericInput
                 value={carbs}
-                onChange={(e) => setCarbs(Number(e.target.value))}
+                max={1000}
+                onChange={setCarbs}
                 className="w-full text-center rounded-xl py-2 text-xs font-bold bl-card-2"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-amber-400 block text-center">Fat</label>
-              <input
-                type="number"
-                min={0}
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs text-amber-400 block text-center">Fat</span>
+              <NumericInput
                 value={fat}
-                onChange={(e) => setFat(Number(e.target.value))}
+                max={500}
+                onChange={setFat}
                 className="w-full text-center rounded-xl py-2 text-xs font-bold bl-card-2"
               />
-            </div>
+            </label>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs">

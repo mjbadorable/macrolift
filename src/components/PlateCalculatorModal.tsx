@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { X, Disc } from "lucide-react";
 import { calculateBarbellPlates } from "@/lib/nutrition";
 import type { WeightUnit } from "@/lib/types";
+import { NumericInput } from "./NumericInput";
 
 interface PlateCalculatorModalProps {
   open: boolean;
@@ -111,12 +112,12 @@ export function PlateCalculatorModal({
         {/* Target Weight Input + KG/LBS Switcher + Quick Step Buttons */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <input
-              type="number"
-              step={activeUnit === "kg" ? "1.25" : "2.5"}
-              min={0}
+            <NumericInput
               value={target}
-              onChange={(e) => setTarget(Math.max(0, Number(e.target.value) || 0))}
+              allowDecimal
+              max={1000}
+              onChange={setTarget}
+              ariaLabel={`Target barbell weight in ${activeUnit}`}
               className="flex-1 rounded-2xl px-4 py-2.5 text-lg font-extrabold text-center bl-card-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <div className="inline-flex rounded-2xl p-1 bl-card-2 text-xs shrink-0">
