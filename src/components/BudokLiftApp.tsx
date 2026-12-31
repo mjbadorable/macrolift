@@ -11,6 +11,8 @@ import {
   Sun,
   Moon,
   Smartphone,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import type {
   ActiveSession,
@@ -46,6 +48,7 @@ function todayIso(): string {
 export function BudokLiftApp() {
   const [needsUnlock, setNeedsUnlock] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
@@ -128,6 +131,28 @@ export function BudokLiftApp() {
   useEffect(() => {
     void loadAllData();
   }, [loadAllData]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("macrolift_sidebar_collapsed") === "1") {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("macrolift_sidebar_collapsed", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -302,26 +327,54 @@ export function BudokLiftApp() {
           onComplete={() => setShowSplash(false)}
         />
       )}
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (Collapsible) */}
       <aside
-        className="hidden md:flex w-60 shrink-0 flex-col justify-between p-4 border-r sticky top-0 h-screen"
+        className={`hidden md:flex shrink-0 flex-col justify-between p-3 border-r sticky top-0 h-screen transition-all duration-200 ${
+          sidebarCollapsed ? "w-[74px]" : "w-60 p-4"
+        }`}
         style={{ backgroundColor: "var(--bl-surface)", borderColor: "var(--bl-border)" }}
       >
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 px-2">
-            <MacroLiftLogo size="md" />
-            <div>
-              <div className="text-sm font-extrabold tracking-tight">MacroLift</div>
-              <div className="text-xs bl-muted">{profile.name}&apos;s Log</div>
+        <div className="space-y-5">
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? "flex-col gap-3" : "justify-between px-1"
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <MacroLiftLogo size="md" />
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold tracking-tight truncate">
+                    MacroLift
+                  </div>
+                  <div className="text-xs bl-muted truncate">{profile.name}&apos;s Log</div>
+                </div>
+              )}
             </div>
+            <button
+              onClick={toggleSidebar}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="w-8 h-8 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-emerald-400 shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
           </div>
 
           <button
             onClick={() => setQuickOpen(true)}
-            className="w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5 shadow-sm"
+            title="Quick Log"
+            className={`w-full py-2.5 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5 shadow-sm ${
+              sidebarCollapsed ? "px-0" : "px-3"
+            }`}
             style={{ background: "linear-gradient(135deg, #10B981, #84CC16)" }}
           >
-            <Plus className="w-4 h-4 stroke-[3]" /> Quick Log
+            <Plus className="w-4 h-4 stroke-[3] shrink-0" />
+            {!sidebarCollapsed && <span>Quick Log</span>}
           </button>
 
           <nav className="space-y-1">
@@ -331,14 +384,17 @@ export function BudokLiftApp() {
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors"
+                  title={item.label}
+                  className={`w-full flex items-center rounded-xl text-xs font-bold transition-colors ${
+                    sidebarCollapsed ? "justify-center py-2.5 px-0" : "gap-3 px-3 py-2.5"
+                  }`}
                   style={{
                     background: active ? "var(--bl-accent-soft)" : "transparent",
                     color: active ? "var(--bl-accent)" : "var(--bl-muted)",
                   }}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  {!sidebarCollapsed && <span>{item.label}</span>}
                 </button>
               );
             })}
@@ -348,15 +404,23 @@ export function BudokLiftApp() {
         <div className="space-y-2">
           <button
             onClick={() => setInstallOpen(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bl-card-2 text-emerald-400 hover:opacity-90"
+            title="Install on Phone"
+            className={`w-full flex items-center rounded-xl text-xs font-bold bl-card-2 text-emerald-400 hover:opacity-90 ${
+              sidebarCollapsed ? "justify-center py-2.5 px-0" : "gap-2.5 px-3 py-2.5"
+            }`}
           >
-            <Smartphone className="w-4 h-4" /> Install on Phone
+            <Smartphone className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Install on Phone</span>}
           </button>
           <button
             onClick={() => setSettingsOpen(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bl-card-2 bl-muted hover:text-emerald-400"
+            title="Targets & Settings"
+            className={`w-full flex items-center rounded-xl text-xs font-bold bl-card-2 bl-muted hover:text-emerald-400 ${
+              sidebarCollapsed ? "justify-center py-2.5 px-0" : "gap-2.5 px-3 py-2.5"
+            }`}
           >
-            <Settings className="w-4 h-4" /> Targets &amp; Settings
+            <Settings className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Targets &amp; Settings</span>}
           </button>
         </div>
       </aside>
