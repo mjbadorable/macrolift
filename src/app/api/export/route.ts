@@ -11,14 +11,7 @@ import {
   workoutTemplates,
 } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
-
-function csvEscape(v: unknown): string {
-  const s = String(v ?? "");
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
+import { csvEscape } from "@/lib/validation";
 
 export async function GET(req: Request) {
   const auth = await requireAuth();
@@ -37,10 +30,13 @@ export async function GET(req: Request) {
     db.select().from(workoutSessions).where(eq(workoutSessions.userId, auth.userId)),
   ]);
 
-  const sessionIds = new Set(sessions.map((s) => s.id));
-  const allSets = (await db.select().from(workoutSets)).filter((s) =>
-    sessionIds.has(s.sessionId)
-  );
+  const allSets = (
+    await db
+      .select({ set: workoutSets })
+      .from(workoutSets)
+      .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
+      .where(eq(workoutSessions.userId, auth.userId))
+  ).map((r) => r.set);
 
   if (format === "csv") {
     const header = "type,date,slot_or_workout,name,calories_or_weight,protein_or_reps,carbs,fat";

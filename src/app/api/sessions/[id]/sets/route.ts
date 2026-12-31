@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { workoutSessions, workoutSets } from "@/db/schema";
+import { exercises, workoutSessions, workoutSets } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { setAddSchema } from "@/lib/validation";
 
@@ -25,14 +25,23 @@ export async function POST(
   }
 
   const db = await getDb();
-  const [session] = await db
-    .select()
-    .from(workoutSessions)
-    .where(and(eq(workoutSessions.id, sessionId), eq(workoutSessions.userId, auth.userId)))
-    .limit(1);
+  const [[session], [exercise]] = await Promise.all([
+    db
+      .select()
+      .from(workoutSessions)
+      .where(and(eq(workoutSessions.id, sessionId), eq(workoutSessions.userId, auth.userId)))
+      .limit(1),
+    db
+      .select({ id: exercises.id })
+      .from(exercises)
+      .where(
+        and(eq(exercises.id, parsed.data.exerciseId), eq(exercises.userId, auth.userId))
+      )
+      .limit(1),
+  ]);
 
-  if (!session) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  if (!session || !exercise) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const existingSets = await db
@@ -45,21 +54,18 @@ export async function POST(
       )
     );
 
-  const nextSetNumber =
-    existingSets.reduce((max, s) => Math.max(max, s.setNumber), 0) + 1;
+  const startNum = existingSets.reduce((max, s) => Math.max(max, s.setNumber), 0) + 1;
+  const rows = Array.from({ length: parsed.data.count }, (_, idx) => ({
+    sessionId,
+    exerciseId: parsed.data.exerciseId,
+    setNumber: startNum + idx,
+    weightKg: parsed.data.weightKg,
+    reps: parsed.data.reps,
+    completed: false,
+    isPr: false,
+  }));
 
-  const [created] = await db
-    .insert(workoutSets)
-    .values({
-      sessionId,
-      exerciseId: parsed.data.exerciseId,
-      setNumber: nextSetNumber,
-      weightKg: parsed.data.weightKg,
-      reps: parsed.data.reps,
-      completed: false,
-      isPr: false,
-    })
-    .returning();
+  const created = await db.insert(workoutSets).values(rows).returning();
 
-  return NextResponse.json({ set: created }, { status: 201 });
+  return NextResponse.json({ set: created[0], sets: created }, { status: 201 });
 }

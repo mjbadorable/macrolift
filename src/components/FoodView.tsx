@@ -120,14 +120,15 @@ export function FoodView({
         </div>
         <input
           type="date"
+          aria-label="Food log date"
           value={date}
           onChange={(e) => onDateChange(e.target.value)}
-          className="rounded-xl px-3 py-1.5 text-xs font-semibold bl-card"
+          className="rounded-xl px-3 py-2 text-xs font-semibold bl-card"
         />
       </div>
 
       {/* Quick Entry Buttons */}
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button
           onClick={() => onOpenModal("scale", "Lunch")}
           className="py-2.5 px-1.5 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1"
@@ -234,25 +235,25 @@ export function FoodView({
                           P {item.protein}g · C {item.carbs}g · F {item.fat}g
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-xs font-bold tabular-nums mr-1">
                           {item.calories}
                         </span>
                         <button
                           onClick={() => setEditingLog(item)}
-                          className="p-1.5 rounded-lg bl-muted hover:text-emerald-400"
-                          aria-label="Edit item"
+                          className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center bl-muted hover:text-emerald-400"
+                          aria-label={`Edit ${item.name}`}
                           title="Edit meal"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => onDeleteLog(item.id)}
-                          className="p-1.5 rounded-lg bl-muted hover:text-rose-400"
-                          aria-label="Delete item"
+                          className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center bl-muted hover:text-rose-400"
+                          aria-label={`Delete ${item.name}`}
                           title="Delete meal"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>

@@ -12,11 +12,18 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { passcodeSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const rl = await checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.allowed) {
+  const ip =
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
+  const [rlIp, rlAccount] = await Promise.all([
+    checkRateLimit(`login:ip:${ip}`, 10, 15 * 60 * 1000),
+    checkRateLimit(`login:account:${DEFAULT_USER_ID}`, 20, 15 * 60 * 1000),
+  ]);
+  if (!rlIp.allowed || !rlAccount.allowed) {
+    const retry = Math.max(rlIp.retryAfterSec, rlAccount.retryAfterSec);
     return NextResponse.json(
-      { error: `Too many attempts. Try again in ${rl.retryAfterSec}s.` },
+      { error: `Too many attempts. Try again in ${retry}s.` },
       { status: 429 }
     );
   }

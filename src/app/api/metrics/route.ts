@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailyMetrics, userProfile } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -21,43 +21,31 @@ export async function POST(req: Request) {
   const d = parsed.data;
   const db = await getDb();
 
-  const existing = await db
-    .select()
-    .from(dailyMetrics)
-    .where(and(eq(dailyMetrics.userId, auth.userId), eq(dailyMetrics.date, d.date)))
-    .limit(1);
+  const initialWater = Math.max(0, d.waterMl ?? d.waterDeltaMl ?? 0);
 
-  let metric;
-  if (existing.length === 0) {
-    const nextWater = Math.max(0, d.waterMl ?? d.waterDeltaMl ?? 0);
-    [metric] = await db
-      .insert(dailyMetrics)
-      .values({
-        userId: auth.userId,
-        date: d.date,
-        waterMl: nextWater,
-        bodyweightKg: d.bodyweightKg ?? null,
-      })
-      .returning();
-  } else {
-    const row = existing[0];
-    const nextWater =
-      d.waterMl !== undefined
-        ? d.waterMl
-        : d.waterDeltaMl !== undefined
-        ? Math.max(0, row.waterMl + d.waterDeltaMl)
-        : row.waterMl;
-
-    [metric] = await db
-      .update(dailyMetrics)
-      .set({
-        waterMl: nextWater,
-        bodyweightKg: d.bodyweightKg !== undefined ? d.bodyweightKg : row.bodyweightKg,
+  const [metric] = await db
+    .insert(dailyMetrics)
+    .values({
+      userId: auth.userId,
+      date: d.date,
+      waterMl: initialWater,
+      bodyweightKg: d.bodyweightKg ?? null,
+    })
+    .onConflictDoUpdate({
+      target: [dailyMetrics.userId, dailyMetrics.date],
+      set: {
+        waterMl:
+          d.waterMl !== undefined
+            ? d.waterMl
+            : d.waterDeltaMl !== undefined
+            ? sql`GREATEST(0, ${dailyMetrics.waterMl} + ${d.waterDeltaMl})`
+            : dailyMetrics.waterMl,
+        bodyweightKg:
+          d.bodyweightKg !== undefined ? d.bodyweightKg : dailyMetrics.bodyweightKg,
         updatedAt: new Date(),
-      })
-      .where(eq(dailyMetrics.id, row.id))
-      .returning();
-  }
+      },
+    })
+    .returning();
 
   if (d.bodyweightKg !== undefined) {
     await db

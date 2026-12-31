@@ -12,16 +12,16 @@ interface PlateCalculatorModalProps {
   onClose: () => void;
 }
 
-const PLATE_COLORS: Record<number, { bg: string; h: string }> = {
-  45: { bg: "#EF4444", h: "h-16" },
-  35: { bg: "#3B82F6", h: "h-14" },
-  25: { bg: "#EF4444", h: "h-16" },
-  20: { bg: "#3B82F6", h: "h-14" },
-  15: { bg: "#EAB308", h: "h-12" },
-  10: { bg: "#10B981", h: "h-11" },
-  5: { bg: "#F8FAFC", h: "h-9" },
-  2.5: { bg: "#94A3B8", h: "h-8" },
-  1.25: { bg: "#64748B", h: "h-7" },
+const PLATE_COLORS: Record<number, { bg: string; fg: string; h: string }> = {
+  45: { bg: "#DC2626", fg: "#FFFFFF", h: "h-16" },
+  35: { bg: "#2563EB", fg: "#FFFFFF", h: "h-14" },
+  25: { bg: "#DC2626", fg: "#FFFFFF", h: "h-16" },
+  20: { bg: "#2563EB", fg: "#FFFFFF", h: "h-14" },
+  15: { bg: "#EAB308", fg: "#0F172A", h: "h-12" },
+  10: { bg: "#10B981", fg: "#020617", h: "h-11" },
+  5: { bg: "#F8FAFC", fg: "#0F172A", h: "h-9" },
+  2.5: { bg: "#CBD5E1", fg: "#0F172A", h: "h-8" },
+  1.25: { bg: "#475569", fg: "#FFFFFF", h: "h-7" },
 };
 
 export function PlateCalculatorModal({
@@ -41,6 +41,15 @@ export function PlateCalculatorModal({
       setBarWeight(unit === "kg" ? 20 : 45);
     }
   }, [open, initialWeight, unit]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -71,6 +80,9 @@ export function PlateCalculatorModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Barbell Plate Calculator"
         className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -174,14 +186,14 @@ export function PlateCalculatorModal({
             ) : (
               <div className="flex items-center gap-1">
                 {flatPlates.map((p, idx) => {
-                  const style = PLATE_COLORS[p] ?? { bg: "#10B981", h: "h-10" };
+                  const style = PLATE_COLORS[p] ?? { bg: "#10B981", fg: "#020617", h: "h-10" };
                   return (
                     <div
                       key={`${p}-${idx}`}
-                      className={`w-6 ${style.h} rounded-md flex items-center justify-center text-[10px] font-black shadow-sm`}
+                      className={`min-w-[28px] px-1 ${style.h} rounded-md flex items-center justify-center text-xs font-black shadow-sm`}
                       style={{
                         backgroundColor: style.bg,
-                        color: p === 5 ? "#0F172A" : "#FFFFFF",
+                        color: style.fg,
                       }}
                       title={`${p} ${activeUnit}`}
                     >

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { templateExercises, workoutTemplates } from "@/db/schema";
+import { exercises, templateExercises, workoutTemplates } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { templateCreateSchema } from "@/lib/validation";
 
@@ -36,6 +36,17 @@ export async function PATCH(
 
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  // Verify every submitted exerciseId belongs to this user before modifying template
+  const uniqueExIds = Array.from(new Set(parsed.data.exercises.map((e) => e.exerciseId)));
+  const ownedExercises = await db
+    .select({ id: exercises.id })
+    .from(exercises)
+    .where(and(eq(exercises.userId, auth.userId), inArray(exercises.id, uniqueExIds)));
+
+  if (ownedExercises.length !== uniqueExIds.length) {
+    return NextResponse.json({ error: "Invalid exercise selection" }, { status: 400 });
   }
 
   const [updated] = await db

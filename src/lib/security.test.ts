@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { csvEscape, dateSchema } from "./validation";
 
 function walkFiles(dir: string): string[] {
   const results: string[] = [];
@@ -49,5 +50,19 @@ describe("API key & secret leak guardrails", () => {
     const nextCfg = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
     expect(nextCfg).toContain("poweredByHeader: false");
     expect(nextCfg).toContain("productionBrowserSourceMaps: false");
+    expect(nextCfg).toContain("Strict-Transport-Security");
+  });
+
+  it("neutralizes CSV formula injection prefixes", () => {
+    expect(csvEscape("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
+    expect(csvEscape("+SUM(A1:A2)")).toBe("'+SUM(A1:A2)");
+    expect(csvEscape("@malicious")).toBe("'@malicious");
+    expect(csvEscape("Chicken Adobo")).toBe("Chicken Adobo");
+  });
+
+  it("rejects invalid calendar dates like 2026-99-99", () => {
+    expect(dateSchema.safeParse("2026-12-31").success).toBe(true);
+    expect(dateSchema.safeParse("2026-02-30").success).toBe(false);
+    expect(dateSchema.safeParse("2026-99-99").success).toBe(false);
   });
 });

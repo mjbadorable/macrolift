@@ -104,8 +104,9 @@ export function WorkoutsView({
   const [showAddExToSession, setShowAddExToSession] = useState(false);
   const [exSearch, setExSearch] = useState("");
 
-  // Post-Workout Summary modal
+  // Post-Workout Summary modal & 2-step discard confirmation
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   // Create / Edit Template modal
   const [showTplModal, setShowTplModal] = useState(false);
@@ -206,14 +207,12 @@ export function WorkoutsView({
 
   async function addExerciseToLiveSession(ex: Exercise) {
     if (!activeSession) return;
-    // Insert 3 starter sets for this exercise into the active session
-    for (let i = 0; i < 3; i++) {
-      await fetch(`/api/sessions/${activeSession.id}/sets`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exerciseId: ex.id, weightKg: 0, reps: 10 }),
-      });
-    }
+    // Single batched request for 3 starter sets
+    await fetch(`/api/sessions/${activeSession.id}/sets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ exerciseId: ex.id, weightKg: 0, reps: 10, count: 3 }),
+    });
     setShowAddExToSession(false);
     setExSearch("");
     onToast(`+ Added ${ex.name} to session`);
@@ -282,6 +281,7 @@ export function WorkoutsView({
     });
     if (res.ok) {
       setRestActive(false);
+      setConfirmDiscard(false);
       setView("list");
       onToast("Discarded active session");
       await onRefresh();
@@ -407,26 +407,52 @@ export function WorkoutsView({
             <button
               onClick={() => setPlateCalc({ open: true, weight: profile.unit === "kg" ? 60 : 135 })}
               title="Barbell Plate Calculator"
-              className="w-9 h-9 rounded-xl bl-card flex items-center justify-center text-emerald-400 hover:border-emerald-400/50"
+              aria-label="Barbell Plate Calculator"
+              className="w-10 h-10 rounded-xl bl-card flex items-center justify-center text-emerald-400 hover:border-emerald-400/50"
             >
               <Disc className="w-4 h-4" />
             </button>
             <button
-              onClick={discardSession}
+              onClick={() => setConfirmDiscard(true)}
               title="Discard session"
-              className="w-9 h-9 rounded-xl bl-card flex items-center justify-center bl-muted hover:text-rose-400"
+              aria-label="Discard session"
+              className="w-10 h-10 rounded-xl bl-card flex items-center justify-center bl-muted hover:text-rose-400"
             >
               <Trash2 className="w-4 h-4" />
             </button>
             <button
               onClick={finishSession}
-              className="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950"
+              className="px-4 h-10 rounded-xl text-xs font-extrabold text-slate-950"
               style={{ background: "var(--bl-accent)" }}
             >
               Finish
             </button>
           </div>
         </div>
+
+        {/* 2-Step Discard Confirmation Banner */}
+        {confirmDiscard && (
+          <div
+            role="alert"
+            className="rounded-2xl px-4 py-3 flex items-center justify-between gap-2 bg-rose-500/15 border border-rose-500/30 text-xs"
+          >
+            <span className="font-bold text-rose-400">Discard this workout session?</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => setConfirmDiscard(false)}
+                className="px-3 py-1.5 rounded-xl bl-card font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void discardSession()}
+                className="px-3 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold"
+              >
+                Yes, Discard
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Live Rest Timer Pill */}
         <div
@@ -595,8 +621,10 @@ export function WorkoutsView({
                         </div>
                         <div className="col-span-3">
                           <input
+                            key={`w-${s.id}-${profile.unit}-${s.weightKg}`}
                             type="number"
                             step="0.5"
+                            aria-label={`${ex.name} set ${s.setNumber} weight in ${profile.unit}`}
                             defaultValue={dispW}
                             onBlur={(e) => {
                               const nextKg = displayToKg(
@@ -607,12 +635,14 @@ export function WorkoutsView({
                                 void updateSet(s.id, { weightKg: nextKg });
                               }
                             }}
-                            className="w-full text-center rounded-lg py-1.5 text-xs font-bold bl-card tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            className="w-full text-center rounded-lg py-2 text-sm font-bold bl-card tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           />
                         </div>
                         <div className="col-span-2">
                           <input
+                            key={`r-${s.id}-${s.reps}`}
                             type="number"
+                            aria-label={`${ex.name} set ${s.setNumber} reps`}
                             defaultValue={s.reps}
                             onBlur={(e) => {
                               const nextReps = Math.max(
@@ -623,21 +653,21 @@ export function WorkoutsView({
                                 void updateSet(s.id, { reps: nextReps });
                               }
                             }}
-                            className="w-full text-center rounded-lg py-1.5 text-xs font-bold bl-card tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            className="w-full text-center rounded-lg py-2 text-sm font-bold bl-card tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           />
                         </div>
                         <div className="col-span-2 flex justify-end">
                           <button
                             onClick={() => void updateSet(s.id, { completed: !s.completed })}
-                            className="w-9 h-9 rounded-xl flex items-center justify-center transition-all"
+                            className="w-11 h-11 rounded-xl flex items-center justify-center transition-all"
                             style={{
                               background: s.completed ? "var(--bl-accent)" : "var(--bl-surface)",
                               color: s.completed ? "#020617" : "var(--bl-muted)",
                               border: "1px solid var(--bl-border)",
                             }}
-                            aria-label="Toggle set completed"
+                            aria-label={`Mark ${ex.name} set ${s.setNumber} ${s.completed ? "incomplete" : "completed"}`}
                           >
-                            <Check className="w-4 h-4 stroke-[3]" />
+                            <Check className="w-5 h-5 stroke-[3]" />
                           </button>
                         </div>
                       </div>

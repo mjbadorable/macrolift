@@ -121,6 +121,10 @@ const INIT_STATEMENTS = [
     is_pr BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`,
+  `CREATE INDEX IF NOT EXISTS food_logs_user_date_idx ON food_logs(user_id, date)`,
+  `CREATE INDEX IF NOT EXISTS workout_sessions_user_completed_idx ON workout_sessions(user_id, completed_at)`,
+  `CREATE INDEX IF NOT EXISTS workout_sets_session_idx ON workout_sets(session_id)`,
+  `CREATE INDEX IF NOT EXISTS workout_sets_exercise_idx ON workout_sets(exercise_id)`,
 ];
 
 const globalForDb = globalThis as unknown as {
@@ -138,13 +142,19 @@ export async function getDb(): Promise<DrizzleDB> {
     const dbUrl = process.env.DATABASE_URL;
     if (dbUrl && process.env.NODE_ENV !== "test") {
       const sql = neon(dbUrl);
-      // Automatically create tables on first connection to a fresh Neon Postgres DB
-      for (const stmt of INIT_STATEMENTS) {
-        await sql(stmt);
-      }
+      // Fast 1-query check: only run full DDL + seed if this is a brand-new Neon DB
+      const check = (await sql(
+        `SELECT to_regclass('public.user_profile') AS tbl`
+      )) as Array<{ tbl: string | null }>;
+
       const db = drizzleNeon(sql, { schema }) as unknown as DrizzleDB;
+      if (!check[0]?.tbl) {
+        for (const stmt of INIT_STATEMENTS) {
+          await sql(stmt);
+        }
+        await seedInitialData(db);
+      }
       globalForDb.__budokliftDb = db;
-      await seedInitialData(db);
       return db;
     }
 

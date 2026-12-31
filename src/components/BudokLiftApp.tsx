@@ -89,6 +89,38 @@ export function BudokLiftApp() {
     }, 2400);
   }, []);
 
+  const refreshFood = useCallback(async () => {
+    const res = await fetch(`/api/food?date=${encodeURIComponent(date)}`);
+    if (!res.ok) return;
+    const foodData = await res.json();
+    setLogs(foodData.logs ?? []);
+    setFavorites(foodData.favorites ?? []);
+    setMetrics(foodData.metrics ?? { date, waterMl: 0, bodyweightKg: null });
+  }, [date]);
+
+  const refreshWorkouts = useCallback(async () => {
+    const [tplRes, exRes, sessRes] = await Promise.all([
+      fetch("/api/templates"),
+      fetch("/api/exercises"),
+      fetch("/api/sessions"),
+    ]);
+    const [tplData, exData, sessData] = await Promise.all([
+      tplRes.json(),
+      exRes.json(),
+      sessRes.json(),
+    ]);
+    setTemplates(tplData.templates ?? []);
+    setExercises(exData.exercises ?? []);
+    setActiveSession(sessData.activeSession ?? null);
+    setHistory(sessData.history ?? []);
+  }, []);
+
+  const refreshProgress = useCallback(async () => {
+    const res = await fetch(`/api/progress?days=${progressDays}`);
+    if (!res.ok) return;
+    setProgress(await res.json());
+  }, [progressDays]);
+
   const loadAllData = useCallback(async () => {
     const [profRes, foodRes, tplRes, exRes, sessRes, progRes] = await Promise.all([
       fetch("/api/profile"),
@@ -174,7 +206,7 @@ export function BudokLiftApp() {
     setDeferredPrompt(null);
   }
 
-  // Quick actions
+  // Quick actions (targeted refreshes instead of refetching all 6 endpoints!)
   async function handleAddWater() {
     const res = await fetch("/api/metrics", {
       method: "POST",
@@ -182,8 +214,9 @@ export function BudokLiftApp() {
       body: JSON.stringify({ date, waterDeltaMl: 250 }),
     });
     if (res.ok) {
+      const data = (await res.json()) as { metrics?: DailyMetrics };
+      if (data.metrics) setMetrics(data.metrics);
       showToast("💧 +250ml water logged!");
-      await loadAllData();
     }
   }
 
@@ -207,9 +240,11 @@ export function BudokLiftApp() {
       body: JSON.stringify({ date, bodyweightKg: weightKg }),
     });
     if (res.ok) {
+      const data = (await res.json()) as { metrics?: DailyMetrics };
+      if (data.metrics) setMetrics(data.metrics);
       setWeightModalOpen(false);
       showToast(`⚖️ Weight logged: ${val} ${profile.unit}`);
-      await loadAllData();
+      void refreshProgress();
     }
   }
 
@@ -230,7 +265,7 @@ export function BudokLiftApp() {
     });
     if (res.ok) {
       showToast(`✓ Logged ${meal.name}`);
-      await loadAllData();
+      void Promise.all([refreshFood(), refreshProgress()]);
     }
   }
 
@@ -238,7 +273,7 @@ export function BudokLiftApp() {
     const res = await fetch(`/api/food/${id}`, { method: "DELETE" });
     if (res.ok) {
       showToast("Removed food item");
-      await loadAllData();
+      void Promise.all([refreshFood(), refreshProgress()]);
     }
   }
 
@@ -251,7 +286,7 @@ export function BudokLiftApp() {
     const data = (await res.json()) as { copiedCount?: number; error?: string };
     if (res.ok) {
       showToast(`✓ Copied ${data.copiedCount} ${slot} item(s) from yesterday`);
-      await loadAllData();
+      void Promise.all([refreshFood(), refreshProgress()]);
     } else {
       showToast(data.error ?? "Nothing to copy from yesterday");
     }
@@ -268,7 +303,7 @@ export function BudokLiftApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ templateId }),
       });
-      await loadAllData();
+      await refreshWorkouts();
     }
     setTab("workouts");
   }
@@ -370,7 +405,7 @@ export function BudokLiftApp() {
             {!sidebarCollapsed && <span>Quick Log</span>}
           </button>
 
-          <nav className="space-y-1">
+          <nav aria-label="Primary" className="space-y-1">
             {desktopNav.map((item) => {
               const active = tab === item.id;
               return (
@@ -378,6 +413,7 @@ export function BudokLiftApp() {
                   key={item.id}
                   onClick={() => setTab(item.id)}
                   title={item.label}
+                  aria-current={active ? "page" : undefined}
                   className={`w-full flex items-center rounded-xl text-xs font-bold transition-colors ${
                     sidebarCollapsed ? "justify-center py-2.5 px-0" : "gap-3 px-3 py-2.5"
                   }`}
@@ -504,7 +540,9 @@ export function BudokLiftApp() {
               onLogFavorite={(m) => void handleLogFavorite(m)}
               onDeleteLog={(id) => void handleDeleteFood(id)}
               onCopyYesterday={(slot) => void handleCopyYesterday(slot)}
-              onRefresh={loadAllData}
+              onRefresh={async () => {
+                await Promise.all([refreshFood(), refreshProgress()]);
+              }}
               onToast={showToast}
             />
           )}
@@ -516,7 +554,9 @@ export function BudokLiftApp() {
               exercises={exercises}
               activeSession={activeSession}
               history={history}
-              onRefresh={loadAllData}
+              onRefresh={async () => {
+                await Promise.all([refreshWorkouts(), refreshProgress()]);
+              }}
               onToast={showToast}
             />
           )}
@@ -532,13 +572,15 @@ export function BudokLiftApp() {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav with Pixel-Centered Emerald `+` Quick-Action Button */}
+      {/* Mobile Bottom Nav with Pixel-Centered Emerald `+` Quick-Action Button & Safe-Area Inset */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 px-2 py-2 border-t grid grid-cols-5 items-center"
+        aria-label="Primary"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t grid grid-cols-5 items-center"
         style={{ backgroundColor: "var(--bl-surface)", borderColor: "var(--bl-border)" }}
       >
         <button
           onClick={() => setTab("today")}
+          aria-current={tab === "today" ? "page" : undefined}
           className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "today" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
@@ -548,6 +590,7 @@ export function BudokLiftApp() {
 
         <button
           onClick={() => setTab("food")}
+          aria-current={tab === "food" ? "page" : undefined}
           className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "food" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
@@ -683,6 +726,8 @@ export function BudokLiftApp() {
       {/* Toast */}
       {toast && (
         <div
+          role="status"
+          aria-live="polite"
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-extrabold text-slate-950 shadow-2xl whitespace-nowrap"
           style={{ background: "linear-gradient(135deg, #10B981, #84CC16)" }}
         >

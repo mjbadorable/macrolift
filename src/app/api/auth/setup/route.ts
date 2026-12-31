@@ -2,10 +2,31 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, DEFAULT_USER_ID } from "@/db";
 import { userProfile } from "@/db/schema";
-import { createSessionCookie, hashPasscode } from "@/lib/auth";
+import { createSessionCookie, hashPasscode, isCloudPinEnabled } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { passcodeSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
+  // Block setup endpoint completely whenever cloud PIN mode is active
+  if (isCloudPinEnabled()) {
+    return NextResponse.json(
+      { error: "Setup is disabled when cloud PIN is configured." },
+      { status: 403 }
+    );
+  }
+
+  const ip =
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
+  const rl = await checkRateLimit(`setup:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many setup attempts. Try again in ${rl.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
+
   const body = await req.json().catch(() => null);
   const parsed = passcodeSchema.safeParse(body);
   if (!parsed.success) {

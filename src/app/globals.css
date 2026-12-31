@@ -21,11 +21,12 @@
   --bl-border: rgba(15, 23, 42, 0.12);
   --bl-text: #111827;
   --bl-muted: #475569;
-  --bl-accent: #059669;
-  --bl-accent-soft: rgba(5, 150, 105, 0.13);
+  --bl-accent: #047857;
+  --bl-accent-soft: rgba(4, 120, 87, 0.13);
   --bl-lime: #84CC16;
+  --bl-lime-stroke: #4D7C0F;
   --bl-sky: #0369A1;
-  --bl-amber: #B45309;
+  --bl-amber: #92400E;
 }
 
 body {
@@ -52,19 +53,19 @@ body {
   color: var(--bl-muted);
 }
 
-/* Eye-friendly high-contrast accent overrides for Light mode */
+/* Eye-friendly WCAG AA+ contrast overrides for Light mode */
 .bl-light .text-emerald-400 {
-  color: #047857;
+  color: #065F46;
 }
 .bl-light .text-sky-400 {
   color: #0369A1;
 }
 .bl-light .text-amber-400,
 .bl-light .text-amber-300 {
-  color: #B45309;
+  color: #92400E;
 }
 .bl-light .text-lime-400 {
-  color: #4D7C0F;
+  color: #3F6212;
 }
 .bl-light .text-rose-400 {
   color: #BE123C;
@@ -146,4 +147,19 @@ body {
 
 .bl-splash-bar {
   animation: blSplashBar 1.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Global keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--bl-accent);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .bl-logo-pop,
+  .bl-fade-up,
+  .bl-splash-bar {
+    animation: none !important;
+  }
 }

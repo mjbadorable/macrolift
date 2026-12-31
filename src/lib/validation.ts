@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
+export const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD")
+  .refine((val) => {
+    const parsed = new Date(`${val}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === val;
+  }, "Invalid calendar date");
 
 export const mealSlotSchema = z.enum(["Breakfast", "Lunch", "Dinner", "Snacks"]);
 
@@ -119,9 +125,24 @@ export const setAddSchema = z.object({
   exerciseId: z.number().int().positive(),
   weightKg: z.number().min(0).max(1000).default(0),
   reps: z.number().int().min(0).max(200).default(10),
+  count: z.number().int().min(1).max(10).default(1),
 });
 
 export const sessionFinishSchema = z.object({
   durationSec: z.number().int().min(0).max(86400).optional(),
   notes: z.string().trim().max(500).optional(),
 });
+
+/**
+ * Formula-injection-safe CSV cell escaper (CWE-1236).
+ */
+export function csvEscape(v: unknown): string {
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}

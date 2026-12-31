@@ -188,10 +188,15 @@ export function ProgressView({
         </div>
 
         {bw.length > 0 ? (
-          <svg viewBox="0 0 280 76" className="w-full h-24">
+          <svg
+            viewBox="0 0 280 76"
+            className="w-full h-24"
+            role="img"
+            aria-label={`Bodyweight trend chart, latest ${kgToDisplay(bwLast ?? profile.weightKg, profile.unit)} ${profile.unit}`}
+          >
             <polyline
               fill="none"
-              stroke="#10B981"
+              stroke="var(--bl-accent)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -264,10 +269,15 @@ export function ProgressView({
         </div>
 
         {liftSeries.length > 0 ? (
-          <svg viewBox="0 0 280 68" className="w-full h-20">
+          <svg
+            viewBox="0 0 280 68"
+            className="w-full h-20"
+            role="img"
+            aria-label={`${activeEx} estimated 1RM progression chart, latest ${kgToDisplay(latest1RM, profile.unit)} ${profile.unit}`}
+          >
             <polyline
               fill="none"
-              stroke="#84CC16"
+              stroke="var(--bl-lime-stroke, #84CC16)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
