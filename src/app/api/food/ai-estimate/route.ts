@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
@@ -8,14 +9,39 @@ import {
 } from "@/lib/nutrition";
 import { aiEstimateSchema } from "@/lib/validation";
 
+const geminiOutputSchema = z.object({
+  name: z.string().max(120).optional(),
+  detectedGrams: z.coerce.number().min(1).max(10000).optional(),
+  per100g: z
+    .object({
+      calories: z.coerce.number().min(0).max(1000).default(0),
+      protein: z.coerce.number().min(0).max(100).default(0),
+      carbs: z.coerce.number().min(0).max(100).default(0),
+      fat: z.coerce.number().min(0).max(100).default(0),
+    })
+    .optional(),
+  calories: z.coerce.number().min(0).max(10000).default(0),
+  protein: z.coerce.number().min(0).max(500).default(0),
+  carbs: z.coerce.number().min(0).max(1000).default(0),
+  fat: z.coerce.number().min(0).max(500).default(0),
+});
+
 export async function POST(req: Request) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
-  const rl = await checkRateLimit(`ai:${auth.userId}`, 30, 60 * 60 * 1000);
-  if (!rl.allowed) {
+  const rlHour = await checkRateLimit(`ai:hour:${auth.userId}`, 30, 60 * 60 * 1000);
+  if (!rlHour.allowed) {
     return NextResponse.json(
-      { error: `AI rate limit reached. Try again in ${rl.retryAfterSec}s.` },
+      { error: `AI hourly limit reached. Try again in ${rlHour.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
+
+  const rlDay = await checkRateLimit(`ai:day:global`, 120, 24 * 60 * 60 * 1000);
+  if (!rlDay.allowed) {
+    return NextResponse.json(
+      { error: "Daily AI scan limit reached. Use manual or My Meals logging." },
       { status: 429 }
     );
   }
@@ -108,12 +134,14 @@ export async function POST(req: Request) {
     }
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           contents: [{ role: "user", parts }],
           generationConfig: {
@@ -133,15 +161,12 @@ export async function POST(req: Request) {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const parsedAi = JSON.parse(rawText) as {
-      name?: string;
-      detectedGrams?: number;
-      per100g?: { calories?: number; protein?: number; carbs?: number; fat?: number };
-      calories?: number;
-      protein?: number;
-      carbs?: number;
-      fat?: number;
-    };
+    const parsedCheck = geminiOutputSchema.safeParse(JSON.parse(rawText));
+    if (!parsedCheck.success) {
+      const fallback = estimateMealLocally(prompt || "Meal");
+      return NextResponse.json({ estimate: fallback });
+    }
+    const parsedAi = parsedCheck.data;
 
     const detectedGrams =
       parsedAi.detectedGrams && parsedAi.detectedGrams > 0
