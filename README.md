@@ -31,20 +31,20 @@
 
 ```mermaid
 flowchart TD
-    Client["Mobile PWA / Desktop Browser\n(Next.js 15 React 19 Client UI)"]
-    API["Next.js App Router API Routes\n(Zod Validation · Security Headers · Rate Limiter)"]
-    Auth["Auth & Device Unlock\n(Optional 1-Year HttpOnly Cookie via MACROLIFT_PIN)"]
-    AI["AI Nutrition Engine\n(Gemini 3.5 Flash Lite Vision + Local Pinoy Fallback)"]
+    Client["Mobile PWA & Desktop Browser<br/>Next.js 15 · React 19 Client UI"]
+    API["Next.js App Router API Routes<br/>Zod Validation · Security Headers · Rate Limiter"]
+    Auth["Auth & Device Unlock<br/>Optional 1-Year HttpOnly Cookie via MACROLIFT_PIN"]
+    AI["AI Nutrition Engine<br/>Gemini 3.5 Flash Lite Vision + Local Pinoy Fallback"]
     DB["Drizzle ORM (pg-core)"]
-    LocalPG["Local Dev: Embedded PGlite\n(.data/budoklift-pg/)"]
-    NeonPG["Production: Neon Serverless Postgres\n(Auto-Initialized Schema via DATABASE_URL)"]
+    LocalPG["Local Dev: Embedded PGlite<br/>.data/budoklift-pg"]
+    NeonPG["Production: Neon Serverless Postgres<br/>Auto-Initialized via DATABASE_URL"]
 
-    Client -->|HTTPS / JSON| API
+    Client -->|"HTTPS JSON"| API
     API --> Auth
-    API -->|Meal Photo / Text| AI
-    API -->|Parameterized Queries| DB
-    DB -->|DATABASE_URL unset| LocalPG
-    DB -->|DATABASE_URL set| NeonPG
+    API -->|"Meal Photo or Text"| AI
+    API -->|"Parameterized Queries"| DB
+    DB -->|"DATABASE_URL unset"| LocalPG
+    DB -->|"DATABASE_URL set"| NeonPG
 ```
 
 ### Security & Privacy Highlights
