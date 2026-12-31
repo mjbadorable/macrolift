@@ -421,7 +421,7 @@ export async function ensureCustomProgram(db: any) {
 
   const missingExercises = programExercises.filter((ex) => !exByName.has(ex.name));
   if (missingExercises.length > 0) {
-    const inserted = await db
+    await db
       .insert(schema.exercises)
       .values(
         missingExercises.map((ex) => ({
@@ -430,8 +430,13 @@ export async function ensureCustomProgram(db: any) {
           isCustom: false,
         }))
       )
-      .returning();
-    for (const ex of inserted) {
+      .onConflictDoNothing();
+
+    const refreshed = await db
+      .select()
+      .from(schema.exercises)
+      .where(eq(schema.exercises.userId, DEFAULT_USER_ID));
+    for (const ex of refreshed) {
       exByName.set(ex.name, ex.id);
     }
   }
@@ -487,7 +492,7 @@ export async function ensureCustomProgram(db: any) {
 
   for (const split of splits) {
     if (tplNames.has(split.name)) continue;
-    const [createdTpl] = await db
+    const insertedTpl = await db
       .insert(schema.workoutTemplates)
       .values({
         userId: DEFAULT_USER_ID,
@@ -495,7 +500,11 @@ export async function ensureCustomProgram(db: any) {
         focus: split.focus,
         isFavorite: true,
       })
+      .onConflictDoNothing()
       .returning();
+
+    const createdTpl = insertedTpl[0];
+    if (!createdTpl) continue;
 
     await db.insert(schema.templateExercises).values(
       split.items

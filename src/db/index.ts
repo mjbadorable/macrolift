@@ -157,10 +157,14 @@ export async function getDb(): Promise<DrizzleDB> {
         }
         await seedInitialData(db);
       } else {
-        // Idempotent lightweight migrations for new columns on existing Neon DBs
+        // Idempotent lightweight migrations + deduplication + unique guards
         await sql(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
         await sql(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
         await sql(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
+        await sql(`DELETE FROM workout_templates WHERE id NOT IN (SELECT MIN(id) FROM workout_templates GROUP BY user_id, name)`);
+        await sql(`DELETE FROM exercises WHERE id NOT IN (SELECT MIN(id) FROM exercises GROUP BY user_id, name)`);
+        await sql(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
+        await sql(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
         await ensureCustomProgram(db);
       }
       globalForDb.__budokliftDb = db;
@@ -181,6 +185,8 @@ export async function getDb(): Promise<DrizzleDB> {
     await client.exec(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
     await client.exec(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
     await client.exec(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
+    await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
+    await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
     const db = drizzlePglite(client, { schema });
     globalForDb.__budokliftPglite = client;
     globalForDb.__budokliftDb = db;
