@@ -532,14 +532,14 @@ export function BudokLiftApp() {
         </main>
       </div>
 
-      {/* Enhancement #1: Mobile Bottom Nav with Center Emerald `+` Quick-Action Button */}
+      {/* Mobile Bottom Nav with Pixel-Centered Emerald `+` Quick-Action Button */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 px-3 py-2 border-t flex items-center justify-around"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 px-2 py-2 border-t grid grid-cols-5 items-center"
         style={{ backgroundColor: "var(--bl-surface)", borderColor: "var(--bl-border)" }}
       >
         <button
           onClick={() => setTab("today")}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-bold"
+          className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "today" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
           <Zap className="w-5 h-5" />
@@ -548,25 +548,31 @@ export function BudokLiftApp() {
 
         <button
           onClick={() => setTab("food")}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-bold"
+          className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "food" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
           <Utensils className="w-5 h-5" />
           <span>Food</span>
         </button>
 
-        <button
-          onClick={() => setQuickOpen(true)}
-          aria-label="Quick Action"
-          className="w-12 h-12 -mt-6 rounded-2xl flex items-center justify-center text-slate-950 shadow-xl transition-transform active:scale-95"
-          style={{ background: "linear-gradient(135deg, #10B981, #84CC16)" }}
-        >
-          <Plus className="w-6 h-6 stroke-[3]" />
-        </button>
+        <div className="flex items-center justify-center">
+          <button
+            onClick={() => setQuickOpen(true)}
+            aria-label="Quick Action"
+            className="w-12 h-12 -mt-5 rounded-2xl flex items-center justify-center text-slate-950 shadow-xl transition-transform active:scale-95 ring-4"
+            style={{
+              background: "linear-gradient(135deg, #10B981, #84CC16)",
+              // @ts-expect-error CSS ring color variable
+              "--tw-ring-color": "var(--bl-bg)",
+            }}
+          >
+            <Plus className="w-6 h-6 stroke-[3]" />
+          </button>
+        </div>
 
         <button
           onClick={() => setTab("workouts")}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-bold"
+          className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "workouts" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
           <Dumbbell className="w-5 h-5" />
@@ -575,7 +581,7 @@ export function BudokLiftApp() {
 
         <button
           onClick={() => setTab("progress")}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-bold"
+          className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-bold"
           style={{ color: tab === "progress" ? "var(--bl-accent)" : "var(--bl-muted)" }}
         >
           <TrendingUp className="w-5 h-5" />
