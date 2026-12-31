@@ -3,9 +3,18 @@ export type WeightUnit = "kg" | "lbs";
 export type ThemeMode = "dark" | "light";
 export type GoalMode = "cut" | "maintain" | "bulk";
 
+export type StarterId =
+  | "machop"
+  | "charmander"
+  | "bulbasaur"
+  | "squirtle"
+  | "pikachu"
+  | "riolu";
+
 export interface Profile {
   id: string;
   name: string;
+  trainerStarter: StarterId;
   unit: WeightUnit;
   theme: ThemeMode;
   goalMode: GoalMode;
@@ -62,6 +71,7 @@ export interface WorkoutTemplate {
   id: number;
   name: string;
   focus: string;
+  isFavorite: boolean;
   exercises: Array<{
     exerciseId: number;
     exerciseName: string;
@@ -115,6 +125,9 @@ export interface ProgressData {
   days: number;
   streakDays: number;
   totalWorkouts: number;
+  totalMeals?: number;
+  totalPrs?: number;
+  maxWaterMl?: number;
   bodyweightTrend: Array<{ date: string; weightKg: number }>;
   nutritionTrend: Array<{ date: string; calories: number; protein: number }>;
   workoutDates: string[];

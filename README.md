@@ -14,7 +14,7 @@ A private, zero-subscription nutrition & strength-training PWA synced across pho
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Neon Postgres](https://img.shields.io/badge/Neon-Serverless_Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=0B0F14)](https://neon.tech/)
 [![Gemini AI](https://img.shields.io/badge/Gemini-3.5_Flash_Lite-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://aistudio.google.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-13%2F13_Passing-10B981?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-15%2F15_Passing-10B981?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 </div>
 
@@ -65,7 +65,9 @@ Most fitness apps split nutrition and gym tracking across two separate subscript
 - **🏋️ One-Handed Live Gym Mode:** Reusable workout splits (Create / Edit / Delete), custom exercise library, inline **previous-session weight & reps**, **Pinned Machine & Form Notes**, **`W / D / F`** set tags (Warmup / Dropset / Failure), **`⇄` 1-Tap Exercise Swap** mid-workout, `+ Add Exercise`, auto **Rest Timer** (with chime/vibrate), automatic **🏆 PR** badges (Epley Est. 1RM), **2-step Discard confirmation**, **Clickable Workout History Details**, and a **Post-Workout Summary** card.
 - **💿 Visual Barbell Plate Calculator:** Instant per-side plate breakdown with live **KG / LBS** conversion and selectable bar weights (`20/15/10 kg` or `45/35/25 lbs`).
 - **📈 Progress & Weekly Check-In Recap:** Tracks weekly protein hit rate, workouts completed, weight delta, rolling 7-day average calories & protein, bodyweight trend, calorie consistency bars, selectable per-exercise **Est. 1RM** curves, 21-day activity heatmap (`7D / 30D / 90D`), and formula-safe **JSON / CSV** backup.
-- **🌗 Adaptive Dark & Eye-Friendly Light Themes + Deep Links:** Obsidian charcoal dark mode + WCAG AA soft-slate light mode, collapsible desktop sidebar, custom accessible dropdowns, clean numeric inputs, and `/?quick=scale` deep-link shortcut support.
+- **⚡ Pokémon Trainer Profile, Evolutions & 8 Gym Badges:** Pick your starter partner (*Machop, Charmander, Bulbasaur, Squirtle, Pichu, or Riolu*), earn XP from every meal, workout, PR, streak day, and starred split, evolve your partner at Lv.5 and Lv.10, and unlock 8 themed Gym Badges (*Boulder, Cascade, Thunder, Rainbow, Volcano, Marsh, Glacier, Champion*).
+- **⭐ Favorite Workouts & Safe Data Reset:** Star your go-to workout splits to pin them to the top and feature them on Today Hub, plus a 2-step **Clear Logs / Fresh Start** option in Settings.
+- **🌗 Adaptive Dark & Eye-Friendly Light Themes + Micro-Animations:** Obsidian charcoal dark mode + WCAG AA soft-slate light mode, smooth page transitions, shimmer XP bars, collapsible desktop sidebar, custom dropdowns, clean numeric inputs, and `/?quick=scale` deep-link shortcut support.
 
 ---
 

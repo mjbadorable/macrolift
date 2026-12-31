@@ -14,6 +14,7 @@ const INIT_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS user_profile (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL DEFAULT 'Marvin',
+    trainer_starter TEXT NOT NULL DEFAULT 'machop',
     passcode_hash TEXT,
     unit TEXT NOT NULL DEFAULT 'kg',
     theme TEXT NOT NULL DEFAULT 'dark',
@@ -90,6 +91,7 @@ const INIT_STATEMENTS = [
     user_id TEXT NOT NULL REFERENCES user_profile(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     focus TEXT NOT NULL DEFAULT '',
+    is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`,
   `CREATE TABLE IF NOT EXISTS template_exercises (
@@ -155,8 +157,10 @@ export async function getDb(): Promise<DrizzleDB> {
         }
         await seedInitialData(db);
       } else {
-        // Idempotent lightweight migration for new columns on existing Neon DBs
+        // Idempotent lightweight migrations for new columns on existing Neon DBs
         await sql(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
+        await sql(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
+        await sql(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
       }
       globalForDb.__budokliftDb = db;
       return db;
@@ -174,6 +178,8 @@ export async function getDb(): Promise<DrizzleDB> {
 
     await client.exec(INIT_STATEMENTS.join(";\n"));
     await client.exec(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
+    await client.exec(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
+    await client.exec(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
     const db = drizzlePglite(client, { schema });
     globalForDb.__budokliftPglite = client;
     globalForDb.__budokliftDb = db;

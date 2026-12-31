@@ -155,11 +155,89 @@ body {
   outline-offset: 2px;
 }
 
+/* Rich Micro-Animations */
+@keyframes blPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes blFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes blShimmer {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@keyframes blBadgePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+  50% {
+    box-shadow: 0 0 16px 0 rgba(16, 185, 129, 0.22);
+  }
+}
+
+.bl-page-enter {
+  animation: blPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bl-float {
+  animation: blFloat 2.8s ease-in-out infinite;
+}
+
+.bl-shimmer {
+  animation: blShimmer 2.4s ease-in-out infinite;
+}
+
+.bl-badge-glow {
+  animation: blBadgePulse 3.2s ease-in-out infinite;
+}
+
+.bl-card-hover {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bl-card-hover:hover {
+  transform: translateY(-2px);
+}
+
+.bl-card-hover:active {
+  transform: scale(0.985);
+}
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   .bl-logo-pop,
   .bl-fade-up,
-  .bl-splash-bar {
+  .bl-splash-bar,
+  .bl-page-enter,
+  .bl-float,
+  .bl-shimmer,
+  .bl-badge-glow {
     animation: none !important;
+  }
+  .bl-card-hover:hover,
+  .bl-card-hover:active {
+    transform: none !important;
   }
 }

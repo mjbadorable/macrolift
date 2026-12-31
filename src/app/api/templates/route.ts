@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { exercises, templateExercises, workoutTemplates } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -14,7 +14,7 @@ export async function GET() {
     .select()
     .from(workoutTemplates)
     .where(eq(workoutTemplates.userId, auth.userId))
-    .orderBy(asc(workoutTemplates.id));
+    .orderBy(desc(workoutTemplates.isFavorite), asc(workoutTemplates.id));
 
   const allTe = await db
     .select({

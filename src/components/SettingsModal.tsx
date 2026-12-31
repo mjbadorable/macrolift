@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Download, Smartphone, Calculator, Sun, Moon } from "lucide-react";
+import { X, Download, Smartphone, Calculator, Sun, Moon, Trash2, AlertTriangle } from "lucide-react";
 import type { GoalMode, Profile } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
 import { NumericInput } from "./NumericInput";
@@ -12,6 +12,7 @@ interface SettingsModalProps {
   onClose: () => void;
   onUpdated: (p: Profile, msg: string) => void;
   onOpenInstallGuide: () => void;
+  onDataCleared: (msg: string) => Promise<void>;
 }
 
 export function SettingsModal({
@@ -20,6 +21,7 @@ export function SettingsModal({
   onClose,
   onUpdated,
   onOpenInstallGuide,
+  onDataCleared,
 }: SettingsModalProps) {
   const [goalMode, setGoalMode] = useState<GoalMode>(profile.goalMode);
   const [age, setAge] = useState(profile.age);
@@ -33,8 +35,32 @@ export function SettingsModal({
   const [targetFat, setTargetFat] = useState(profile.targetFat);
   const [restTimerSec, setRestTimerSec] = useState(profile.restTimerSec);
   const [saving, setSaving] = useState(false);
+  const [confirmClear, setConfirmClear] = useState<"logs_only" | "full" | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   if (!open) return null;
+
+  async function handleClearData(scope: "logs_only" | "full") {
+    setClearing(true);
+    try {
+      const res = await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope }),
+      });
+      if (res.ok) {
+        setConfirmClear(null);
+        await onDataCleared(
+          scope === "full"
+            ? "🧹 Cleared all logs & saved meals"
+            : "🧹 Cleared daily logs & workout history (kept splits & My Meals)"
+        );
+        onClose();
+      }
+    } finally {
+      setClearing(false);
+    }
+  }
 
   async function savePatch(payload: Record<string, unknown>, msg: string) {
     setSaving(true);
@@ -373,6 +399,61 @@ export function SettingsModal({
         >
           <Smartphone className="w-3.5 h-3.5" /> Install on Phone (iOS &amp; Android Guide)
         </button>
+
+        {/* Danger Zone: Clear Data with 2-step confirmation */}
+        <div className="rounded-2xl p-3.5 space-y-2.5 text-xs bg-rose-500/10 border border-rose-500/25">
+          <div className="font-extrabold text-rose-400 flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5" /> Clear Data
+          </div>
+          <p className="bl-muted">
+            Wipe sample or past entries to start fresh. Your workout splits &amp; exercise library stay safe.
+          </p>
+
+          {confirmClear ? (
+            <div className="space-y-2 pt-1">
+              <div className="font-bold text-rose-400">
+                {confirmClear === "full"
+                  ? "Confirm: Delete all logs, history AND My Meals?"
+                  : "Confirm: Delete all daily food logs, metrics & workout sessions?"}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={() => setConfirmClear(null)}
+                  className="py-2 rounded-xl bl-card font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={() => void handleClearData(confirmClear)}
+                  className="py-2 rounded-xl bg-rose-500 text-white font-extrabold"
+                >
+                  {clearing ? "Clearing..." : "Yes, Clear Now"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmClear("logs_only")}
+                className="py-2 px-2 rounded-xl bl-card font-bold text-rose-400 flex items-center justify-center gap-1 hover:border-rose-400/50"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Clear Logs
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear("full")}
+                className="py-2 px-2 rounded-xl bg-rose-500/20 font-bold text-rose-400 flex items-center justify-center gap-1 hover:bg-rose-500/30"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Fresh Start
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

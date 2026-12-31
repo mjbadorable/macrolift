@@ -12,6 +12,7 @@ import {
 export const userProfile = pgTable("user_profile", {
   id: text("id").primaryKey(),
   name: text("name").notNull().default("Marvin"),
+  trainerStarter: text("trainer_starter").notNull().default("machop"),
   passcodeHash: text("passcode_hash"),
   unit: text("unit").notNull().default("kg"), // 'kg' | 'lbs'
   theme: text("theme").notNull().default("dark"), // 'dark' | 'light'
@@ -110,6 +111,7 @@ export const workoutTemplates = pgTable("workout_templates", {
     .references(() => userProfile.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   focus: text("focus").notNull().default(""),
+  isFavorite: boolean("is_favorite").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

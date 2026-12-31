@@ -27,10 +27,12 @@ import type {
   WorkoutTemplate,
 } from "@/lib/types";
 import { displayToKg, kgToDisplay } from "@/lib/nutrition";
+import { computeTrainerStatus } from "@/lib/pokemon";
 import { SplashScreen } from "./SplashScreen";
 import { InstallGuideModal, type BeforeInstallPromptEvent } from "./InstallGuideModal";
 import { MacroLiftLogo } from "./MacroLiftLogo";
 import { AuthGate } from "./AuthGate";
+import { TrainerModal } from "./TrainerModal";
 import { TodayView } from "./TodayView";
 import { FoodView } from "./FoodView";
 import { WorkoutsView } from "./WorkoutsView";
@@ -73,6 +75,7 @@ export function BudokLiftApp() {
   // Modals & UI feedback
   const [quickOpen, setQuickOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [trainerOpen, setTrainerOpen] = useState(false);
   const [aiModal, setAiModal] = useState<{
     open: boolean;
     mode: FoodModalMode;
@@ -346,6 +349,17 @@ export function BudokLiftApp() {
     );
   }
 
+  const trainer = computeTrainerStatus({
+    starterId: profile?.trainerStarter ?? "machop",
+    totalMeals: progress?.totalMeals ?? logs.length,
+    totalWorkouts: progress?.totalWorkouts ?? history.length,
+    totalPrs: progress?.totalPrs ?? 0,
+    streakDays: progress?.streakDays ?? 0,
+    maxWaterMl: Math.max(progress?.maxWaterMl ?? 0, metrics.waterMl),
+    targetWaterMl: profile?.targetWaterMl ?? 3000,
+    favoriteWorkouts: templates.filter((t) => t.isFavorite).length,
+  });
+
   const desktopNav: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
     { id: "today", label: "Today", icon: <Zap className="w-4 h-4" /> },
     { id: "food", label: "Food Log", icon: <Utensils className="w-4 h-4" /> },
@@ -492,6 +506,17 @@ export function BudokLiftApp() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setTrainerOpen(true)}
+              className="px-2.5 h-9 rounded-xl bl-card flex items-center gap-1.5 text-xs font-extrabold hover:border-emerald-400/50 transition-colors"
+              aria-label="Open Trainer Profile and Gym Badges"
+              title={`${trainer.partnerName} · Lv.${trainer.level}`}
+            >
+              <span>{trainer.partnerEmoji}</span>
+              <span className="tabular-nums" style={{ color: trainer.accent }}>
+                Lv.{trainer.level}
+              </span>
+            </button>
+            <button
               onClick={() => setInstallOpen(true)}
               className="px-2.5 h-9 rounded-xl bl-card flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:border-emerald-400/50"
               aria-label="Install on Phone"
@@ -521,19 +546,22 @@ export function BudokLiftApp() {
           </div>
         </header>
 
-        {/* Active View Container */}
+        {/* Active View Container with Smooth Entrance Transition */}
         <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-28 md:pb-10">
+          <div key={tab} className="bl-page-enter">
           {tab === "today" && (
             <TodayView
               date={date}
               onDateChange={setDate}
               profile={profile}
+              trainer={trainer}
               logs={logs}
               favorites={favorites}
               metrics={metrics}
               streakDays={progress?.streakDays ?? 0}
               activeSession={activeSession}
               templates={templates}
+              onOpenTrainer={() => setTrainerOpen(true)}
               onOpenAiFood={() => setAiModal({ open: true, mode: "ai", slot: "Lunch" })}
               onAddWater={() => void handleAddWater()}
               onLogWeight={openWeightPrompt}
@@ -585,6 +613,7 @@ export function BudokLiftApp() {
               onDaysChange={setProgressDays}
             />
           )}
+          </div>
         </main>
       </div>
 
@@ -685,6 +714,21 @@ export function BudokLiftApp() {
           void loadAllData();
         }}
         onOpenInstallGuide={() => setInstallOpen(true)}
+        onDataCleared={async (msg) => {
+          showToast(msg);
+          await loadAllData();
+        }}
+      />
+
+      <TrainerModal
+        open={trainerOpen}
+        profile={profile}
+        trainer={trainer}
+        onClose={() => setTrainerOpen(false)}
+        onProfileUpdated={(p, msg) => {
+          setProfile(p);
+          showToast(msg);
+        }}
       />
 
       <InstallGuideModal

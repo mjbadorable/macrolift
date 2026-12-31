@@ -18,6 +18,7 @@ import {
   Search,
   ArrowLeftRight,
   ChevronRight,
+  Star,
 } from "lucide-react";
 import type {
   ActiveSession,
@@ -413,6 +414,20 @@ export function WorkoutsView({
     const res = await fetch(`/api/templates/${tpl.id}`, { method: "DELETE" });
     if (res.ok) {
       onToast(`Deleted ${tpl.name}`);
+      await onRefresh();
+    }
+  }
+
+  async function toggleFavoriteTemplate(tpl: WorkoutTemplate) {
+    const res = await fetch(`/api/templates/${tpl.id}/favorite`, {
+      method: "POST",
+    });
+    if (res.ok) {
+      onToast(
+        tpl.isFavorite
+          ? `Removed ${tpl.name} from favorites`
+          : `⭐ Starred ${tpl.name} (+25 XP)`
+      );
       await onRefresh();
     }
   }
@@ -1000,18 +1015,28 @@ export function WorkoutsView({
         </div>
       )}
 
-      {/* Templates with Edit & Delete */}
+      {/* Templates with Star Favorite, Edit & Delete */}
       <div className="space-y-2.5">
         <div className="text-xs font-bold uppercase tracking-wider bl-muted px-1">
-          My Workout Splits
+          My Workout Splits ({templates.filter((t) => t.isFavorite).length} ⭐ Favorites)
         </div>
         {templates.map((tpl) => (
           <div
             key={tpl.id}
-            className="bl-card rounded-2xl p-4 flex items-center justify-between gap-3"
+            className="bl-card bl-card-hover rounded-2xl p-4 flex items-center justify-between gap-3"
+            style={{
+              borderColor: tpl.isFavorite ? "rgba(245,158,11,0.4)" : undefined,
+            }}
           >
             <div className="min-w-0 space-y-1">
-              <div className="text-sm font-extrabold truncate">{tpl.name}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-extrabold truncate">{tpl.name}</span>
+                {tpl.isFavorite && (
+                  <span className="text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-bold shrink-0">
+                    ⭐ Fav
+                  </span>
+                )}
+              </div>
               {tpl.focus && <div className="text-xs bl-muted truncate">{tpl.focus}</div>}
               <div className="text-xs bl-muted">
                 {tpl.exercises.length} exercises:{" "}
@@ -1024,22 +1049,33 @@ export function WorkoutsView({
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
+                onClick={() => void toggleFavoriteTemplate(tpl)}
+                title={tpl.isFavorite ? "Unfavorite split" : "Star as favorite split"}
+                aria-label={tpl.isFavorite ? `Unfavorite ${tpl.name}` : `Favorite ${tpl.name}`}
+                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center hover:text-amber-400 transition-colors"
+                style={{ color: tpl.isFavorite ? "#F59E0B" : "var(--bl-muted)" }}
+              >
+                <Star className={`w-4 h-4 ${tpl.isFavorite ? "fill-current" : ""}`} />
+              </button>
+              <button
                 onClick={() => openEditTemplate(tpl)}
                 title="Edit split"
-                className="w-8 h-8 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-emerald-400"
+                aria-label={`Edit ${tpl.name}`}
+                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-emerald-400"
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => void deleteTemplate(tpl)}
                 title="Delete split"
-                className="w-8 h-8 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-rose-400"
+                aria-label={`Delete ${tpl.name}`}
+                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-rose-400"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => void startTemplate(tpl.id)}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bl-card-2 inline-flex items-center gap-1 text-lime-400 hover:opacity-90"
+                className="px-3.5 h-9 rounded-xl text-xs font-extrabold bl-card-2 inline-flex items-center gap-1 text-lime-400 hover:opacity-90"
               >
                 <Play className="w-3.5 h-3.5 fill-current" /> Start
               </button>

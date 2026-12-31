@@ -132,11 +132,16 @@ export async function GET(req: Request) {
   }
 
   const liftProgression = Object.fromEntries(liftMap.entries());
+  const totalPrs = allSets.filter((s) => s.isPr).length;
+  const maxWaterMl = metrics.reduce((m, row) => Math.max(m, row.waterMl), 0);
 
   return NextResponse.json({
     days,
     streakDays,
     totalWorkouts: sessions.length,
+    totalMeals: foods.length,
+    totalPrs,
+    maxWaterMl,
     bodyweightTrend,
     nutritionTrend,
     workoutDates,

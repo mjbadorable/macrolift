@@ -19,6 +19,9 @@ export const passcodeSchema = z.object({
 
 export const profileUpdateSchema = z.object({
   name: z.string().min(1).max(40).optional(),
+  trainerStarter: z
+    .enum(["machop", "charmander", "bulbasaur", "squirtle", "pikachu", "riolu"])
+    .optional(),
   unit: z.enum(["kg", "lbs"]).optional(),
   theme: z.enum(["dark", "light"]).optional(),
   goalMode: z.enum(["cut", "maintain", "bulk"]).optional(),

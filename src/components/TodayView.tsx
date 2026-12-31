@@ -9,6 +9,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Target,
+  Award,
+  Star,
 } from "lucide-react";
 import type {
   ActiveSession,
@@ -19,17 +21,20 @@ import type {
   WorkoutTemplate,
 } from "@/lib/types";
 import { kgToDisplay } from "@/lib/nutrition";
+import type { TrainerStatus } from "@/lib/pokemon";
 
 interface TodayViewProps {
   date: string;
   onDateChange: (nextDate: string) => void;
   profile: Profile;
+  trainer: TrainerStatus;
   logs: FoodLog[];
   favorites: SavedMeal[];
   metrics: DailyMetrics;
   streakDays: number;
   activeSession: ActiveSession | null;
   templates: WorkoutTemplate[];
+  onOpenTrainer: () => void;
   onOpenAiFood: () => void;
   onAddWater: () => void;
   onLogWeight: () => void;
@@ -61,12 +66,14 @@ export function TodayView({
   date,
   onDateChange,
   profile,
+  trainer,
   logs,
   favorites,
   metrics,
   streakDays,
   activeSession,
   templates,
+  onOpenTrainer,
   onOpenAiFood,
   onAddWater,
   onLogWeight,
@@ -97,7 +104,7 @@ export function TodayView({
   const waterPct = Math.min(100, Math.round((metrics.waterMl / Math.max(1, profile.targetWaterMl)) * 100));
 
   const displayWeight = kgToDisplay(metrics.bodyweightKg ?? profile.weightKg, profile.unit);
-  const nextTemplate = templates[0];
+  const nextTemplate = templates.find((t) => t.isFavorite) ?? templates[0];
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const yesterdayIso = shiftDate(todayIso, -1);
@@ -165,6 +172,69 @@ export function TodayView({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Pokémon Trainer Account & XP Card */}
+      <button
+        onClick={onOpenTrainer}
+        className="w-full bl-card bl-card-hover rounded-3xl p-4 text-left space-y-2.5 relative overflow-hidden"
+        style={{
+          borderColor: `${trainer.accent}44`,
+          background: `linear-gradient(135deg, ${trainer.accent}18, var(--bl-surface))`,
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 bl-float shadow-sm"
+              style={{
+                background: `${trainer.accent}22`,
+                border: `1px solid ${trainer.accent}55`,
+              }}
+            >
+              {trainer.partnerEmoji}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-black truncate">{profile.name}</span>
+                <span
+                  className="text-xs px-2 py-0.5 rounded-full font-extrabold text-slate-950"
+                  style={{ background: trainer.accent }}
+                >
+                  Lv.{trainer.level}
+                </span>
+              </div>
+              <div className="text-xs bl-muted truncate">
+                {trainer.partnerName} · {trainer.partnerTitle}
+              </div>
+            </div>
+          </div>
+
+          <div className="text-right shrink-0">
+            <div className="text-xs font-extrabold text-amber-400 inline-flex items-center gap-1">
+              <Award className="w-3.5 h-3.5" /> {trainer.unlockedCount}/{trainer.badges.length}
+            </div>
+            <div className="text-xs bl-muted">Badges →</div>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="h-2 rounded-full overflow-hidden bg-slate-500/20">
+            <div
+              className="h-full rounded-full transition-all duration-700 bl-shimmer"
+              style={{
+                width: `${Math.max(5, trainer.progressPct)}%`,
+                background: `linear-gradient(90deg, ${trainer.accent}, #84CC16)`,
+              }}
+            />
+          </div>
+          <div className="flex justify-between text-xs bl-muted tabular-nums">
+            <span>{trainer.xp.toLocaleString()} XP</span>
+            <span>
+              {trainer.currentLevelXp}/{trainer.nextLevelXp} to Lv.{trainer.level + 1}
+            </span>
+          </div>
+        </div>
+      </button>
 
       {/* Bitalyze-inspired Calorie Ring & Macro Card */}
       <div className="bl-card rounded-3xl p-4 sm:p-5 space-y-4">
@@ -358,7 +428,11 @@ export function TodayView({
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-lime-400" />
             <span className="text-xs font-bold uppercase tracking-wider text-lime-400">
-              {activeSession ? "Session In Progress" : "Ready To Train"}
+              {activeSession
+                ? "Session In Progress"
+                : nextTemplate?.isFavorite
+                ? "⭐ Favorite Split"
+                : "Ready To Train"}
             </span>
           </div>
           <div className="text-sm font-extrabold mt-0.5 truncate">

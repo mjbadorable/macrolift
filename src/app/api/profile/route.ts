@@ -15,6 +15,7 @@ export async function GET() {
     .select({
       id: userProfile.id,
       name: userProfile.name,
+      trainerStarter: userProfile.trainerStarter,
       unit: userProfile.unit,
       theme: userProfile.theme,
       goalMode: userProfile.goalMode,
@@ -93,6 +94,7 @@ export async function PATCH(req: Request) {
     .update(userProfile)
     .set({
       name: d.name ?? current.name,
+      trainerStarter: d.trainerStarter ?? current.trainerStarter,
       unit: d.unit ?? current.unit,
       theme: d.theme ?? current.theme,
       goalMode: nextGoal,
@@ -113,6 +115,7 @@ export async function PATCH(req: Request) {
     .returning({
       id: userProfile.id,
       name: userProfile.name,
+      trainerStarter: userProfile.trainerStarter,
       unit: userProfile.unit,
       theme: userProfile.theme,
       goalMode: userProfile.goalMode,
