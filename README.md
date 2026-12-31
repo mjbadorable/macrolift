@@ -20,6 +20,41 @@ A private, zero-subscription nutrition & strength-training PWA synced across pho
 
 ---
 
+## Visual Highlights
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/01-today-hub.png" alt="MacroLift Today Hub Dashboard" />
+      <br />
+      <strong>1. Unified Today Hub</strong><br />
+      <sub>Bitalyze-inspired calorie ring, Protein/Carbs/Fat bars, water &amp; weight quick check-ins, streak, and 1-tap workout launch.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/02-scale-snap.png" alt="MacroLift Food Log and Scale Snap" />
+      <br />
+      <strong>2. Food Log &amp; AI Scale Snap</strong><br />
+      <sub>Snap food on your digital kitchen scale for auto grams &amp; macros via Gemini Vision, plus Pinoy quick-scale foods and Copy Yesterday.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/03-live-gym-mode.png" alt="MacroLift Live Gym Mode and Rest Timer" />
+      <br />
+      <strong>3. Live Gym Mode &amp; Pinned Form Notes</strong><br />
+      <sub>Auto rest timer, pinned machine setup cues, previous-session weight hints, 1-tap set completion, PR badges, and plate calculator.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/04-progress-analytics.png" alt="MacroLift Progress Charts and 7-Day Averages" />
+      <br />
+      <strong>4. Progress &amp; Rolling 7-Day Averages</strong><br />
+      <sub>7-day calorie &amp; protein averages, bodyweight trend, calorie consistency bars, Est. 1RM strength curves, and 21-day activity calendar.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Why MacroLift?
 
 Most fitness apps split nutrition and gym tracking across two separate subscriptions (e.g., Bitalyze/MyFitnessPal + Hevy/Strong) and make logging Filipino home-cooked meals tedious. **MacroLift** runs at **₱0/month forever** on Vercel + Neon + Google AI Studio free tiers while unifying everything you need in one fast PWA:
