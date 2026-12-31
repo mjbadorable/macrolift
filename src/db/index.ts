@@ -168,6 +168,7 @@ export async function getDb(): Promise<DrizzleDB> {
         await sql(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
         await sql(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
         await sql(`UPDATE workout_templates SET folder = 'Full Body Every Other Day' WHERE folder = '' AND name IN ('Day A — Monday', 'Day B — Wednesday', 'Day C — Friday')`);
+        await sql(`UPDATE workout_templates SET folder = 'Upper / Lower (4-Day)' WHERE folder = '' AND name IN ('Upper A — Monday', 'Lower A — Tuesday', 'Upper B — Thursday', 'Lower B — Friday')`);
         await sql(`UPDATE workout_templates SET folder = 'Push / Pull / Legs' WHERE folder = '' AND name IN ('Push Day A', 'Pull Day B', 'Leg Day')`);
         await ensureCustomProgram(db);
       }
@@ -193,6 +194,7 @@ export async function getDb(): Promise<DrizzleDB> {
     await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
     await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
     await client.exec(`UPDATE workout_templates SET folder = 'Full Body Every Other Day' WHERE folder = '' AND name IN ('Day A — Monday', 'Day B — Wednesday', 'Day C — Friday')`);
+    await client.exec(`UPDATE workout_templates SET folder = 'Upper / Lower (4-Day)' WHERE folder = '' AND name IN ('Upper A — Monday', 'Lower A — Tuesday', 'Upper B — Thursday', 'Lower B — Friday')`);
     await client.exec(`UPDATE workout_templates SET folder = 'Push / Pull / Legs' WHERE folder = '' AND name IN ('Push Day A', 'Pull Day B', 'Leg Day')`);
     const db = drizzlePglite(client, { schema });
     globalForDb.__budokliftPglite = client;

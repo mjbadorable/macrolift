@@ -363,8 +363,9 @@ export async function seedInitialData(db: any) {
 }
 
 /**
- * Idempotently ensures Marvin's 3-Day Mon/Wed/Fri Aesthetic Full-Body Program
- * (all exercises with RIR & rest notes + Day A/B/C templates) exists in the DB.
+ * Idempotently ensures Marvin's workout programs exist in the DB:
+ * 1. Full Body Every Other Day (Mon / Wed / Fri)
+ * 2. Upper / Lower (4-Day) (Mon / Tue / Thu / Fri — adapted from @noda.lifts)
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function ensureCustomProgram(db: any) {
@@ -374,11 +375,16 @@ export async function ensureCustomProgram(db: any) {
     .where(eq(schema.workoutTemplates.userId, DEFAULT_USER_ID));
 
   const tplNames = new Set(existingTemplates.map((t: { name: string }) => t.name));
-  if (
-    tplNames.has("Day A — Monday") &&
-    tplNames.has("Day B — Wednesday") &&
-    tplNames.has("Day C — Friday")
-  ) {
+  const requiredNames = [
+    "Day A — Monday",
+    "Day B — Wednesday",
+    "Day C — Friday",
+    "Upper A — Monday",
+    "Lower A — Tuesday",
+    "Upper B — Thursday",
+    "Lower B — Friday",
+  ];
+  if (requiredNames.every((name) => tplNames.has(name))) {
     return;
   }
 
@@ -417,6 +423,15 @@ export async function ensureCustomProgram(db: any) {
     { name: "Cable Rope Hammer Curl", muscleGroup: "Biceps", equipment: "Cable", pinnedNote: "2 working sets × 12–15 reps · 0–1 RIR | 90 sec rest" },
     { name: "Cable Rope Triceps Pushdown", muscleGroup: "Triceps", equipment: "Cable", pinnedNote: "2 working sets × 10–12 reps · 0–1 RIR | 90 sec rest" },
     { name: "Cable Forearm Routine + Cable Crunches", muscleGroup: "Core", equipment: "Cable", pinnedNote: "2 working sets × 12–15 reps each · 0–1 RIR | 60 sec rest" },
+
+    // Upper / Lower (4-Day) additions
+    { name: "Pec Deck Flies", muscleGroup: "Chest", equipment: "Machine", pinnedNote: "2 working sets × 8–12 reps · 0–1 RIR | 90 sec rest · bring inner elbows together" },
+    { name: "Incline Dumbbell Curl", muscleGroup: "Biceps", equipment: "Dumbbell", pinnedNote: "2 working sets × 8–12 reps · 0–1 RIR | 90 sec rest · elbows pinned behind torso" },
+    { name: "Preacher Curl", muscleGroup: "Biceps", equipment: "Machine", pinnedNote: "2 working sets × 8–12 reps · 0–1 RIR | 90 sec rest · arm pad locks stability" },
+    { name: "Reverse Curls", muscleGroup: "Forearms", equipment: "Barbell", pinnedNote: "2 working sets × 10–15 reps · 0–1 RIR | 60 sec rest · overhand grip for brachioradialis" },
+    { name: "Sagittal Horizontal Lat Row", muscleGroup: "Back", equipment: "Cable", pinnedNote: "2 working sets × 8–10 reps · 1 RIR | 2 min rest · elbows tucked, pull straight to hip" },
+    { name: "Frontal Shoulder Press", muscleGroup: "Shoulders", equipment: "Machine", pinnedNote: "2 working sets × 6–10 reps · 1 RIR | 2 min rest · scapular plane for front & side delts" },
+    { name: "Straight-Knee Calf Raises", muscleGroup: "Calves", equipment: "Machine", pinnedNote: "3 working sets × 10–15 reps · 0–1 RIR | 60 sec rest · knees straight, pause at bottom" },
   ];
 
   const missingExercises = programExercises.filter((ex) => !exByName.has(ex.name));
@@ -444,11 +459,13 @@ export async function ensureCustomProgram(db: any) {
   const splits: Array<{
     name: string;
     focus: string;
+    folder: string;
     items: Array<{ name: string; sets: number; reps: number }>;
   }> = [
     {
       name: "Day A — Monday",
       focus: "Upper Chest, Width & Quads",
+      folder: "Full Body Every Other Day",
       items: [
         { name: "Incline Barbell or Dumbbell Press", sets: 2, reps: 8 },
         { name: "Wide-Grip Lat Pulldown", sets: 2, reps: 10 },
@@ -463,6 +480,7 @@ export async function ensureCustomProgram(db: any) {
     {
       name: "Day B — Wednesday",
       focus: "Back Thickness, Rear Delts & Hinge",
+      folder: "Full Body Every Other Day",
       items: [
         { name: "Chest-Supported Row", sets: 2, reps: 10 },
         { name: "Flat Dumbbell Press or Machine Chest Press", sets: 2, reps: 10 },
@@ -477,6 +495,7 @@ export async function ensureCustomProgram(db: any) {
     {
       name: "Day C — Friday",
       focus: "Aesthetic Triangle & Arm Pump",
+      folder: "Full Body Every Other Day",
       items: [
         { name: "Incline Dumbbell Press", sets: 2, reps: 10 },
         { name: "Single-Arm Cable Lat Pulldown", sets: 2, reps: 12 },
@@ -486,6 +505,62 @@ export async function ensureCustomProgram(db: any) {
         { name: "Cable Rope Hammer Curl", sets: 2, reps: 15 },
         { name: "Cable Rope Triceps Pushdown", sets: 2, reps: 12 },
         { name: "Cable Forearm Routine + Cable Crunches", sets: 2, reps: 15 },
+      ],
+    },
+    {
+      name: "Upper A — Monday",
+      focus: "Upper Chest, Lat Width & Arms",
+      folder: "Upper / Lower (4-Day)",
+      items: [
+        { name: "Incline Barbell or Dumbbell Press", sets: 2, reps: 8 },
+        { name: "Wide-Grip Lat Pulldown", sets: 2, reps: 8 },
+        { name: "Pec Deck Flies", sets: 2, reps: 10 },
+        { name: "Chest-Supported Row", sets: 2, reps: 10 },
+        { name: "Cable Lateral Raise", sets: 3, reps: 12 },
+        { name: "Cable Rope Triceps Pushdown", sets: 2, reps: 10 },
+        { name: "Incline Dumbbell Curl", sets: 2, reps: 10 },
+        { name: "Reverse Curls", sets: 2, reps: 12 },
+      ],
+    },
+    {
+      name: "Lower A — Tuesday",
+      focus: "Quad Focus, Hamstrings & Abs",
+      folder: "Upper / Lower (4-Day)",
+      items: [
+        { name: "Barbell Squat or Hack Squat", sets: 2, reps: 8 },
+        { name: "Romanian Deadlift (RDL) or Hip Thrust", sets: 2, reps: 8 },
+        { name: "Seated Leg Extension", sets: 2, reps: 12 },
+        { name: "Lying Hamstring Curl", sets: 2, reps: 12 },
+        { name: "Straight-Knee Calf Raises", sets: 3, reps: 12 },
+        { name: "Cable Crunches", sets: 3, reps: 12 },
+      ],
+    },
+    {
+      name: "Upper B — Thursday",
+      focus: "Back Thickness, Shoulders & Arms",
+      folder: "Upper / Lower (4-Day)",
+      items: [
+        { name: "Sagittal Horizontal Lat Row", sets: 2, reps: 10 },
+        { name: "Incline Dumbbell Press", sets: 2, reps: 8 },
+        { name: "Reverse Pec Deck or Face Pulls", sets: 2, reps: 12 },
+        { name: "Frontal Shoulder Press", sets: 2, reps: 8 },
+        { name: "Machine Lateral Raise", sets: 3, reps: 12 },
+        { name: "Overhead Cable Triceps Extension", sets: 2, reps: 10 },
+        { name: "Preacher Curl", sets: 2, reps: 10 },
+        { name: "Reverse Curls", sets: 2, reps: 12 },
+      ],
+    },
+    {
+      name: "Lower B — Friday",
+      focus: "Hinge/Glute Focus, Quads & Abs",
+      folder: "Upper / Lower (4-Day)",
+      items: [
+        { name: "Romanian Deadlift (RDL) or Hip Thrust", sets: 2, reps: 8 },
+        { name: "45-Degree Leg Press", sets: 2, reps: 10 },
+        { name: "Lying Hamstring Curl", sets: 2, reps: 12 },
+        { name: "Seated Leg Extension", sets: 2, reps: 12 },
+        { name: "Straight-Knee Calf Raises", sets: 3, reps: 12 },
+        { name: "Hanging Leg Raises", sets: 3, reps: 12 },
       ],
     },
   ];
@@ -498,7 +573,7 @@ export async function ensureCustomProgram(db: any) {
         userId: DEFAULT_USER_ID,
         name: split.name,
         focus: split.focus,
-        folder: "Full Body Every Other Day",
+        folder: split.folder,
         isFavorite: true,
       })
       .onConflictDoNothing()
