@@ -301,16 +301,6 @@ export function BudokLiftApp() {
     );
   }
 
-  if (!profile) {
-    return (
-      <SplashScreen
-        name="Marvin"
-        ready={false}
-        onComplete={() => setShowSplash(false)}
-      />
-    );
-  }
-
   const desktopNav: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
     { id: "today", label: "Today", icon: <Zap className="w-4 h-4" /> },
     { id: "food", label: "Food Log", icon: <Utensils className="w-4 h-4" /> },
@@ -322,11 +312,14 @@ export function BudokLiftApp() {
     <div className="min-h-screen flex flex-col md:flex-row">
       {showSplash && (
         <SplashScreen
-          name={profile.name}
+          name={profile?.name ?? "Marvin"}
           ready={Boolean(profile)}
           onComplete={() => setShowSplash(false)}
         />
       )}
+
+      {profile && (
+        <>
       {/* Desktop Sidebar (Collapsible) */}
       <aside
         className={`hidden md:flex shrink-0 flex-col justify-between p-3 border-r sticky top-0 h-screen transition-all duration-200 ${
@@ -689,6 +682,8 @@ export function BudokLiftApp() {
         >
           {toast}
         </div>
+      )}
+        </>
       )}
     </div>
   );

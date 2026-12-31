@@ -10,25 +10,27 @@ interface SplashScreenProps {
 }
 
 export function SplashScreen({ name = "Marvin", ready, onComplete }: SplashScreenProps) {
+  const [minElapsed, setMinElapsed] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    // Keep splash visible long enough for the smooth welcome animation (~1.4s),
-    // then fade cleanly into the dashboard once data is ready.
     const minTimer = setTimeout(() => {
-      if (ready) {
-        setExiting(true);
-      }
-    }, 1350);
-
+      setMinElapsed(true);
+    }, 1250);
     return () => clearTimeout(minTimer);
-  }, [ready]);
+  }, []);
+
+  useEffect(() => {
+    if (minElapsed && ready && !exiting) {
+      setExiting(true);
+    }
+  }, [minElapsed, ready, exiting]);
 
   useEffect(() => {
     if (!exiting) return;
     const doneTimer = setTimeout(() => {
       onComplete();
-    }, 380);
+    }, 350);
     return () => clearTimeout(doneTimer);
   }, [exiting, onComplete]);
 
