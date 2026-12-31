@@ -155,15 +155,13 @@ body {
   outline-offset: 2px;
 }
 
-/* Rich Micro-Animations */
+/* Rich Micro-Animations (opacity-only on page wrapper so fixed modals are never trapped!) */
 @keyframes blPageEnter {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -198,7 +196,16 @@ body {
 }
 
 .bl-page-enter {
-  animation: blPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: blPageEnter 0.22s ease-out;
+}
+
+/* Prevent iOS Safari auto-zoom on input focus across all mobile displays */
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 .bl-float {

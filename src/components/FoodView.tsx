@@ -279,7 +279,7 @@ export function FoodView({
       {/* Edit Logged Meal Modal */}
       {editingLog && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
           style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(4px)" }}
           onClick={() => setEditingLog(null)}
         >
@@ -374,7 +374,7 @@ export function FoodView({
       {/* Manage My Meals Modal */}
       {manageFavsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
           style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(4px)" }}
           onClick={() => {
             setManageFavsOpen(false);
@@ -383,7 +383,7 @@ export function FoodView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
+            className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[84dvh] overflow-y-auto shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

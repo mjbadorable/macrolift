@@ -397,12 +397,12 @@ export function AiFoodModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-2 sm:p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
       style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(4px)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl"
+        className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[86dvh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

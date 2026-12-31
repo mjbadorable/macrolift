@@ -57,7 +57,7 @@ export function TrainerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
       style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(5px)" }}
       onClick={onClose}
     >
@@ -66,7 +66,7 @@ export function TrainerModal({
         aria-modal="true"
         aria-label="Trainer Card and Gym Badges"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl bl-page-enter"
+        className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[86dvh] overflow-y-auto shadow-2xl bl-page-enter"
       >
         {/* Header */}
         <div className="flex items-center justify-between">

@@ -368,7 +368,7 @@ export function BudokLiftApp() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
+    <div className="min-h-[100dvh] flex flex-col md:flex-row overflow-x-hidden">
       {showSplash && (
         <SplashScreen
           name={profile?.name ?? "Marvin"}
@@ -480,9 +480,9 @@ export function BudokLiftApp() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar (with top-right Settings gear — Enhancement #1) */}
+        {/* Top Bar (with Dynamic Island safe-area top inset) */}
         <header
-          className="sticky top-0 z-30 px-4 py-3 flex items-center justify-between border-b backdrop-blur-md"
+          className="sticky top-0 z-30 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between border-b backdrop-blur-md"
           style={{
             backgroundColor: "color-mix(in srgb, var(--bl-bg) 85%, transparent)",
             borderColor: "var(--bl-border)",
