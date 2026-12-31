@@ -4,6 +4,7 @@ import {
   calculateTargets,
   estimate1RM,
   estimateMealLocally,
+  parseOpenFoodFactsProduct,
   scaleMacrosByGrams,
 } from "./nutrition";
 
@@ -59,5 +60,22 @@ describe("nutrition domain utilities", () => {
       180
     );
     expect(scaled).toEqual({ calories: 297, protein: 56, carbs: 0, fat: 6 });
+  });
+
+  it("parses Open Food Facts barcode product payloads cleanly", () => {
+    const parsed = parseOpenFoodFactsProduct("4800016644801", {
+      product_name: "Chunks in Water",
+      brands: "Century Tuna",
+      serving_size: "56 g",
+      nutriments: {
+        "energy-kcal_100g": 110,
+        proteins_100g: 23,
+        carbohydrates_100g: 0,
+        fat_100g: 1.5,
+      },
+    });
+    expect(parsed.name).toBe("Century Tuna Chunks in Water");
+    expect(parsed.servingGrams).toBe(56);
+    expect(parsed.per100g.protein).toBe(23);
   });
 });

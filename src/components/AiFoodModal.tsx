@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Sparkles, Camera, PenLine, X, Loader2, Scale } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Sparkles, Camera, PenLine, X, Loader2, Scale, ScanBarcode, Search } from "lucide-react";
 import type { MealSlot } from "@/lib/types";
 import { SCALE_FOODS_PER_100G, scaleMacrosByGrams, type Per100gFood } from "@/lib/nutrition";
 import { CustomSelect } from "./CustomSelect";
 
-export type FoodModalMode = "scale" | "ai" | "manual";
+export type FoodModalMode = "scale" | "barcode" | "ai" | "manual";
 
 interface AiFoodModalProps {
   open: boolean;
@@ -44,7 +44,16 @@ export function AiFoodModal({
   const [error, setError] = useState<string | null>(null);
   const [engineNote, setEngineNote] = useState<string | null>(null);
 
-  // Scale Snap state (grams + per-100g macros for live recalculation)
+  // Barcode state
+  const [barcodeInput, setBarcodeInput] = useState("");
+  const [lookingUpBarcode, setLookingUpBarcode] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [barcodeFound, setBarcodeFound] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanRafRef = useRef<number | null>(null);
+
+  // Scale Snap & Barcode shared grams + per-100g state
   const [scaleGrams, setScaleGrams] = useState<number>(150);
   const [scaleBaseLabel, setScaleBaseLabel] = useState<string>("Cooked White Rice");
   const [per100g, setPer100g] = useState<{
@@ -66,16 +75,41 @@ export function AiFoodModal({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const stopCamera = useCallback(() => {
+    if (scanRafRef.current !== null) {
+      cancelAnimationFrame(scanRafRef.current);
+      scanRafRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  }, []);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stopCamera();
+      return;
+    }
     setMode(initialMode);
     setSlot(initialSlot);
     setError(null);
+    setEngineNote(null);
+    setBarcodeFound(false);
     if (initialMode === "scale") {
       const def = SCALE_FOODS_PER_100G[0];
       applyScaleSelection(def, 150);
     }
-  }, [open, initialMode, initialSlot]);
+  }, [open, initialMode, initialSlot, stopCamera]);
+
+  useEffect(() => {
+    if (mode !== "barcode") stopCamera();
+  }, [mode, stopCamera]);
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
 
   if (!open) return null;
 
@@ -106,6 +140,110 @@ export function AiFoodModal({
     setProtein(scaled.protein);
     setCarbs(scaled.carbs);
     setFat(scaled.fat);
+  }
+
+  async function lookupBarcode(rawCode: string) {
+    const clean = rawCode.replace(/\D/g, "");
+    if (clean.length < 8 || clean.length > 14) {
+      setError("Enter an 8 to 14 digit barcode number.");
+      return;
+    }
+    setError(null);
+    setLookingUpBarcode(true);
+    try {
+      const res = await fetch(`/api/food/barcode?code=${encodeURIComponent(clean)}`);
+      const data = (await res.json()) as {
+        error?: string;
+        product?: {
+          barcode: string;
+          name: string;
+          servingGrams: number;
+          per100g: { calories: number; protein: number; carbs: number; fat: number };
+        };
+      };
+      if (!res.ok || !data.product) {
+        setError(data.error ?? "Barcode not found.");
+        setBarcodeFound(false);
+        return;
+      }
+      const p = data.product;
+      setBarcodeFound(true);
+      setScaleBaseLabel(p.name);
+      setPer100g(p.per100g);
+      setScaleGrams(p.servingGrams);
+      const scaled = scaleMacrosByGrams(p.per100g, p.servingGrams);
+      setName(`${p.name} (${p.servingGrams}g)`);
+      setCalories(scaled.calories);
+      setProtein(scaled.protein);
+      setCarbs(scaled.carbs);
+      setFat(scaled.fat);
+      setEngineNote(
+        `Matched barcode ${p.barcode} via Open Food Facts — adjust grams below to match your portion.`
+      );
+    } catch {
+      setError("Network error while looking up barcode.");
+    } finally {
+      setLookingUpBarcode(false);
+    }
+  }
+
+  async function startLiveBarcodeCamera() {
+    setError(null);
+    type BarcodeDetectorCtor = new (opts: { formats: string[] }) => {
+      detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+    };
+    const Detector = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor })
+      .BarcodeDetector;
+
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setError(
+        "Live barcode camera isn't supported in this browser (e.g., iPhone Safari). Type the barcode digits below or tap 'Snap Nutrition Label'!"
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+
+      // Attach stream after video element renders
+      setTimeout(() => {
+        if (!videoRef.current) return;
+        videoRef.current.srcObject = stream;
+        void videoRef.current.play();
+
+        const detector = new Detector({
+          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
+        });
+
+        const scanLoop = async () => {
+          if (!videoRef.current || !streamRef.current) return;
+          try {
+            if (videoRef.current.readyState >= 2) {
+              const codes = await detector.detect(videoRef.current);
+              const hit = codes.find((c) => c.rawValue && /^\d{8,14}$/.test(c.rawValue));
+              if (hit?.rawValue) {
+                setBarcodeInput(hit.rawValue);
+                stopCamera();
+                void lookupBarcode(hit.rawValue);
+                return;
+              }
+            }
+          } catch {
+            // Keep scanning
+          }
+          scanRafRef.current = requestAnimationFrame(() => void scanLoop());
+        };
+        scanRafRef.current = requestAnimationFrame(() => void scanLoop());
+      }, 100);
+    } catch {
+      setError("Camera permission denied. Type the barcode digits below instead.");
+      stopCamera();
+    }
   }
 
   async function runEstimate(opts?: {
@@ -198,10 +336,17 @@ export function AiFoodModal({
       setImageBase64(base64);
       setImageMime(mime);
       setPreviewUrl(result);
-      // Auto-analyze immediately in Scale Snap mode so zero extra tap is needed!
       if (mode === "scale") {
         void runEstimate({
           overrideMode: "scale",
+          overrideBase64: base64,
+          overrideMime: mime,
+        });
+      } else if (mode === "barcode") {
+        void runEstimate({
+          overrideMode: "meal",
+          overridePrompt:
+            "Read the Nutrition Facts label in this photo for 1 serving and return exact name, calories, protein, carbs, and fat.",
           overrideBase64: base64,
           overrideMime: mime,
         });
@@ -214,7 +359,7 @@ export function AiFoodModal({
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
-      setError("Enter a meal name or run AI Estimate first.");
+      setError("Enter a meal name or scan an item first.");
       return;
     }
 
@@ -267,6 +412,8 @@ export function AiFoodModal({
             >
               {mode === "scale" ? (
                 <Scale className="w-4 h-4" />
+              ) : mode === "barcode" ? (
+                <ScanBarcode className="w-4 h-4" />
               ) : mode === "ai" ? (
                 <Sparkles className="w-4 h-4" />
               ) : (
@@ -277,6 +424,8 @@ export function AiFoodModal({
               <div className="text-sm font-extrabold">
                 {mode === "scale"
                   ? "Scale Snap (Weigh & Log)"
+                  : mode === "barcode"
+                  ? "Barcode & Label Scan"
                   : mode === "ai"
                   ? "AI Food Quick-Log"
                   : "Manual Macro Entry"}
@@ -284,6 +433,8 @@ export function AiFoodModal({
               <div className="text-xs bl-muted">
                 {mode === "scale"
                   ? "Snap food on your scale → auto grams & macros"
+                  : mode === "barcode"
+                  ? "Open Food Facts lookup + label scanner"
                   : "Pinoy & fitness food aware"}
               </div>
             </div>
@@ -297,41 +448,34 @@ export function AiFoodModal({
           </button>
         </div>
 
-        {/* 3-Way Mode Switcher */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bl-card-2 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("scale");
-              if (!name) applyScaleSelection(SCALE_FOODS_PER_100G[0], scaleGrams);
-            }}
-            className={`py-1.5 rounded-lg font-bold transition-colors ${
-              mode === "scale" ? "text-slate-950" : "bl-muted"
-            }`}
-            style={{ background: mode === "scale" ? "var(--bl-accent)" : "transparent" }}
-          >
-            ⚖️ Scale Snap
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("ai")}
-            className={`py-1.5 rounded-lg font-bold transition-colors ${
-              mode === "ai" ? "text-slate-950" : "bl-muted"
-            }`}
-            style={{ background: mode === "ai" ? "var(--bl-accent)" : "transparent" }}
-          >
-            ✨ AI Meal
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("manual")}
-            className={`py-1.5 rounded-lg font-bold transition-colors ${
-              mode === "manual" ? "text-slate-950" : "bl-muted"
-            }`}
-            style={{ background: mode === "manual" ? "var(--bl-accent)" : "transparent" }}
-          >
-            ✍️ Manual
-          </button>
+        {/* 4-Way Mode Switcher */}
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bl-card-2 text-xs">
+          {(
+            [
+              { id: "scale", label: "⚖️ Scale" },
+              { id: "barcode", label: "📷 Code" },
+              { id: "ai", label: "✨ AI" },
+              { id: "manual", label: "✍️ Manual" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setMode(t.id);
+                setError(null);
+                if (t.id === "scale" && !name) {
+                  applyScaleSelection(SCALE_FOODS_PER_100G[0], scaleGrams);
+                }
+              }}
+              className={`py-1.5 rounded-lg font-bold transition-colors ${
+                mode === t.id ? "text-slate-950" : "bl-muted"
+              }`}
+              style={{ background: mode === t.id ? "var(--bl-accent)" : "transparent" }}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {/* Shared Hidden Camera Input */}
@@ -373,7 +517,6 @@ export function AiFoodModal({
               </div>
             )}
 
-            {/* Quick Scale Foods (works offline/locally & great for quick weighing) */}
             <div className="space-y-1.5">
               <div className="text-xs font-semibold bl-muted">Quick Scale Food (per 100g)</div>
               <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -396,7 +539,6 @@ export function AiFoodModal({
               </div>
             </div>
 
-            {/* Live Grams Scaler */}
             <div className="bl-card-2 rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold bl-muted">Weight on Scale</span>
@@ -425,19 +567,120 @@ export function AiFoodModal({
                 ))}
               </div>
             </div>
+          </div>
+        )}
 
-            {engineNote && (
-              <div
-                className="rounded-xl px-3 py-2 text-xs"
-                style={{ background: "var(--bl-accent-soft)", color: "var(--bl-accent)" }}
+        {/* ==================== MODE 2: BARCODE & LABEL ==================== */}
+        {mode === "barcode" && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  cameraActive ? stopCamera() : void startLiveBarcodeCamera()
+                }
+                className="py-2.5 px-3 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5"
+                style={{ background: "linear-gradient(135deg, #10B981, #84CC16)" }}
               >
-                {engineNote}
+                <ScanBarcode className="w-4 h-4" />
+                {cameraActive ? "Stop Camera" : "Scan Barcode"}
+              </button>
+              <button
+                type="button"
+                disabled={estimating}
+                onClick={() => fileInputRef.current?.click()}
+                className="py-2.5 px-3 rounded-2xl text-xs font-bold bl-card-2 flex items-center justify-center gap-1.5 hover:border-emerald-400/50"
+              >
+                {estimating ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Camera className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+                Snap Label
+              </button>
+            </div>
+
+            {cameraActive && (
+              <div className="relative rounded-2xl overflow-hidden border border-emerald-400/40 bg-black">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="w-full h-44 object-cover"
+                />
+                <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#10B981]" />
+                <div className="absolute bottom-2 inset-x-0 text-center text-xs font-bold text-white drop-shadow">
+                  Point at package barcode...
+                </div>
+              </div>
+            )}
+
+            {/* Manual Barcode Entry */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void lookupBarcode(barcodeInput);
+                  }
+                }}
+                placeholder="Type barcode (e.g., 4800016644801)"
+                className="flex-1 rounded-xl px-3 py-2 text-xs bl-card-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                type="button"
+                disabled={lookingUpBarcode}
+                onClick={() => void lookupBarcode(barcodeInput)}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-950 flex items-center gap-1"
+                style={{ background: "var(--bl-accent)" }}
+              >
+                {lookingUpBarcode ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Search className="w-3.5 h-3.5" />
+                )}
+                Find
+              </button>
+            </div>
+
+            {barcodeFound && (
+              <div className="bl-card-2 rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold bl-muted">Portion Weight</span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      max={5000}
+                      value={scaleGrams}
+                      onChange={(e) => updateScaleGrams(Number(e.target.value) || 0)}
+                      className="w-24 text-center rounded-xl py-1.5 text-sm font-extrabold bl-card tabular-nums"
+                    />
+                    <span className="text-xs font-extrabold bl-muted">grams</span>
+                  </div>
+                </div>
+                <div className="flex gap-1.5 text-xs">
+                  {[-25, -10, 10, 25, 50].map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      onClick={() => updateScaleGrams(scaleGrams + delta)}
+                      className="flex-1 py-1 rounded-lg bl-card font-bold hover:text-emerald-400 tabular-nums"
+                    >
+                      {delta > 0 ? `+${delta}g` : `${delta}g`}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
         )}
 
-        {/* ==================== MODE 2: AI MEAL ==================== */}
+        {/* ==================== MODE 3: AI MEAL ==================== */}
         {mode === "ai" && (
           <div className="space-y-3">
             <textarea
@@ -498,15 +741,15 @@ export function AiFoodModal({
                 <img src={previewUrl} alt="Meal preview" className="w-full h-36 object-cover" />
               </div>
             )}
+          </div>
+        )}
 
-            {engineNote && (
-              <div
-                className="rounded-xl px-3 py-2 text-xs"
-                style={{ background: "var(--bl-accent-soft)", color: "var(--bl-accent)" }}
-              >
-                {engineNote}
-              </div>
-            )}
+        {engineNote && (
+          <div
+            className="rounded-xl px-3 py-2 text-xs"
+            style={{ background: "var(--bl-accent-soft)", color: "var(--bl-accent)" }}
+          >
+            {engineNote}
           </div>
         )}
 

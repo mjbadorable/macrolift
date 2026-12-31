@@ -1,12 +1,13 @@
 "use client";
 
-import { Sparkles, Droplets, Dumbbell, Scale, PenLine, X } from "lucide-react";
+import { Sparkles, Droplets, Dumbbell, Scale, PenLine, X, ScanBarcode } from "lucide-react";
 
 interface QuickActionDrawerProps {
   open: boolean;
   hasActiveWorkout: boolean;
   onClose: () => void;
   onScaleSnap: () => void;
+  onBarcode: () => void;
   onAiFood: () => void;
   onManualFood: () => void;
   onAddWater: () => void;
@@ -19,6 +20,7 @@ export function QuickActionDrawer({
   hasActiveWorkout,
   onClose,
   onScaleSnap,
+  onBarcode,
   onAiFood,
   onManualFood,
   onAddWater,
@@ -67,6 +69,18 @@ export function QuickActionDrawer({
               <div className="text-sm font-extrabold">Scale Snap (Weigh &amp; Log)</div>
               <div className="text-xs opacity-80">Snap food on scale → auto grams &amp; macros</div>
             </div>
+          </button>
+
+          <button
+            onClick={() => {
+              onClose();
+              onBarcode();
+            }}
+            className="p-3.5 rounded-2xl bl-card-2 text-left space-y-1.5 hover:border-lime-400/50 transition-colors"
+          >
+            <ScanBarcode className="w-5 h-5 text-lime-400" />
+            <div className="text-xs font-bold">Barcode Scan</div>
+            <div className="text-xs bl-muted">Open Food Facts</div>
           </button>
 
           <button

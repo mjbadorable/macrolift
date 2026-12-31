@@ -158,6 +158,55 @@ export function scaleMacrosByGrams(
   };
 }
 
+export interface ParsedBarcodeProduct {
+  barcode: string;
+  name: string;
+  brand: string;
+  servingGrams: number;
+  per100g: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
+}
+
+export function parseOpenFoodFactsProduct(
+  barcode: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  product: Record<string, any>
+): ParsedBarcodeProduct {
+  const nut = product.nutriments ?? {};
+  const rawName = String(product.product_name || product.generic_name || "Packaged Food").trim();
+  const brand = String(product.brands || "").split(",")[0]?.trim() || "";
+  const fullName = brand && !rawName.toLowerCase().includes(brand.toLowerCase())
+    ? `${brand} ${rawName}`.slice(0, 80)
+    : rawName.slice(0, 80);
+
+  // Extract serving grams if available (e.g., "50 g" or "155g"), default 100g
+  const servingStr = String(product.serving_size || "");
+  const servingMatch = servingStr.match(/(\d+(?:\.\d+)?)\s*g\b/i);
+  const servingGrams = servingMatch ? Math.max(1, Math.round(Number(servingMatch[1]))) : 100;
+
+  const cal100 = Number(nut["energy-kcal_100g"] ?? nut["energy-kcal"] ?? 0) || 0;
+  const p100 = Number(nut["proteins_100g"] ?? nut["proteins"] ?? 0) || 0;
+  const c100 = Number(nut["carbohydrates_100g"] ?? nut["carbohydrates"] ?? 0) || 0;
+  const f100 = Number(nut["fat_100g"] ?? nut["fat"] ?? 0) || 0;
+
+  return {
+    barcode,
+    name: fullName,
+    brand,
+    servingGrams,
+    per100g: {
+      calories: Math.round(cal100 * 10) / 10,
+      protein: Math.round(p100 * 10) / 10,
+      carbs: Math.round(c100 * 10) / 10,
+      fat: Math.round(f100 * 10) / 10,
+    },
+  };
+}
+
 interface FoodEntry {
   keywords: string[];
   label: string;

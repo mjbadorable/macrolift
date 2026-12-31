@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, PenLine, Copy, Plus, Trash2, Pencil, X, BookmarkCheck, Scale } from "lucide-react";
+import { Sparkles, PenLine, Copy, Plus, Trash2, Pencil, X, BookmarkCheck, Scale, ScanBarcode } from "lucide-react";
 import type { FoodLog, MealSlot, Profile, SavedMeal } from "@/lib/types";
 import type { FoodModalMode } from "./AiFoodModal";
 import { CustomSelect } from "./CustomSelect";
@@ -127,25 +127,31 @@ export function FoodView({
       </div>
 
       {/* Quick Entry Buttons */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         <button
           onClick={() => onOpenModal("scale", "Lunch")}
-          className="py-2.5 px-2 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5"
+          className="py-2.5 px-1.5 rounded-2xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1"
           style={{ background: "linear-gradient(135deg, #10B981, #84CC16)" }}
         >
-          <Scale className="w-4 h-4" /> Scale Snap
+          <Scale className="w-3.5 h-3.5 shrink-0" /> Scale
+        </button>
+        <button
+          onClick={() => onOpenModal("barcode", "Snacks")}
+          className="py-2.5 px-1.5 rounded-2xl text-xs font-bold bl-card flex items-center justify-center gap-1 hover:border-emerald-400/50"
+        >
+          <ScanBarcode className="w-3.5 h-3.5 text-lime-400 shrink-0" /> Barcode
         </button>
         <button
           onClick={() => onOpenModal("ai", "Lunch")}
-          className="py-2.5 px-2 rounded-2xl text-xs font-bold bl-card flex items-center justify-center gap-1.5 hover:border-emerald-400/50"
+          className="py-2.5 px-1.5 rounded-2xl text-xs font-bold bl-card flex items-center justify-center gap-1 hover:border-emerald-400/50"
         >
-          <Sparkles className="w-4 h-4 text-emerald-400" /> AI Meal
+          <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> AI Meal
         </button>
         <button
           onClick={() => onOpenModal("manual", "Snacks")}
-          className="py-2.5 px-2 rounded-2xl text-xs font-bold bl-card flex items-center justify-center gap-1.5 hover:border-emerald-400/50"
+          className="py-2.5 px-1.5 rounded-2xl text-xs font-bold bl-card flex items-center justify-center gap-1 hover:border-emerald-400/50"
         >
-          <PenLine className="w-4 h-4 text-sky-400" /> Manual
+          <PenLine className="w-3.5 h-3.5 text-sky-400 shrink-0" /> Manual
         </button>
       </div>
 

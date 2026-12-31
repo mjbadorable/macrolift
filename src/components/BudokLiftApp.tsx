@@ -532,6 +532,7 @@ export function BudokLiftApp() {
         hasActiveWorkout={Boolean(activeSession)}
         onClose={() => setQuickOpen(false)}
         onScaleSnap={() => setAiModal({ open: true, mode: "scale", slot: "Lunch" })}
+        onBarcode={() => setAiModal({ open: true, mode: "barcode", slot: "Snacks" })}
         onAiFood={() => setAiModal({ open: true, mode: "ai", slot: "Lunch" })}
         onManualFood={() => setAiModal({ open: true, mode: "manual", slot: "Snacks" })}
         onAddWater={() => void handleAddWater()}
