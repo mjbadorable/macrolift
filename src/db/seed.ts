@@ -498,6 +498,7 @@ export async function ensureCustomProgram(db: any) {
         userId: DEFAULT_USER_ID,
         name: split.name,
         focus: split.focus,
+        folder: "Full Body Every Other Day",
         isFavorite: true,
       })
       .onConflictDoNothing()

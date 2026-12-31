@@ -71,6 +71,7 @@ export interface WorkoutTemplate {
   id: number;
   name: string;
   focus: string;
+  folder: string;
   isFavorite: boolean;
   exercises: Array<{
     exerciseId: number;

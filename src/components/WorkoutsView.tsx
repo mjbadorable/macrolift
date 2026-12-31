@@ -18,6 +18,8 @@ import {
   Search,
   ArrowLeftRight,
   ChevronRight,
+  ChevronDown,
+  FolderOpen,
   Star,
 } from "lucide-react";
 import type {
@@ -152,12 +154,14 @@ export function WorkoutsView({
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // Create / Edit Template modal
+  // Create / Edit Template modal & collapsed folder state
   const [showTplModal, setShowTplModal] = useState(false);
   const [editingTplId, setEditingTplId] = useState<number | null>(null);
   const [tplName, setTplName] = useState("");
   const [tplFocus, setTplFocus] = useState("");
+  const [tplFolder, setTplFolder] = useState("");
   const [selectedExIds, setSelectedExIds] = useState<number[]>([]);
+  const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
 
   // Create Custom Exercise modal
   const [showExModal, setShowExModal] = useState(false);
@@ -367,6 +371,7 @@ export function WorkoutsView({
     setEditingTplId(null);
     setTplName("");
     setTplFocus("");
+    setTplFolder("Full Body Every Other Day");
     setSelectedExIds([]);
     setShowTplModal(true);
   }
@@ -375,6 +380,7 @@ export function WorkoutsView({
     setEditingTplId(tpl.id);
     setTplName(tpl.name);
     setTplFocus(tpl.focus);
+    setTplFolder(tpl.folder || "");
     setSelectedExIds(tpl.exercises.map((e) => e.exerciseId));
     setShowTplModal(true);
   }
@@ -392,6 +398,7 @@ export function WorkoutsView({
       body: JSON.stringify({
         name: tplName.trim(),
         focus: tplFocus.trim(),
+        folder: tplFolder.trim(),
         exercises: selectedExIds.map((id) => ({
           exerciseId: id,
           defaultSets: 3,
@@ -404,6 +411,7 @@ export function WorkoutsView({
       setEditingTplId(null);
       setTplName("");
       setTplFocus("");
+      setTplFolder("");
       setSelectedExIds([]);
       onToast(editingTplId ? "✓ Split updated" : "✓ Split template created");
       await onRefresh();
@@ -1015,73 +1023,154 @@ export function WorkoutsView({
         </div>
       )}
 
-      {/* Templates with Star Favorite, Edit & Delete */}
-      <div className="space-y-2.5">
+      {/* Templates Grouped Inside Collapsible Folders */}
+      <div className="space-y-3">
         <div className="text-xs font-bold uppercase tracking-wider bl-muted px-1">
-          My Workout Splits ({templates.filter((t) => t.isFavorite).length} ⭐ Favorites)
+          My Workout Folders ({templates.filter((t) => t.isFavorite).length} ⭐ Favorites)
         </div>
-        {templates.map((tpl) => (
-          <div
-            key={tpl.id}
-            className="bl-card bl-card-hover rounded-2xl p-4 flex items-center justify-between gap-3"
-            style={{
-              borderColor: tpl.isFavorite ? "rgba(245,158,11,0.4)" : undefined,
-            }}
-          >
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-extrabold truncate">{tpl.name}</span>
-                {tpl.isFavorite && (
-                  <span className="text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-bold shrink-0">
-                    ⭐ Fav
-                  </span>
+        {(() => {
+          const folderMap = new Map<string, WorkoutTemplate[]>();
+          for (const tpl of templates) {
+            const key = tpl.folder?.trim() || "General Splits";
+            const list = folderMap.get(key) ?? [];
+            list.push(tpl);
+            folderMap.set(key, list);
+          }
+          const groups = Array.from(folderMap.entries()).sort((a, b) => {
+            const aFav = a[1].some((t) => t.isFavorite) ? 0 : 1;
+            const bFav = b[1].some((t) => t.isFavorite) ? 0 : 1;
+            return aFav - bFav;
+          });
+
+          return groups.map(([folderName, items]) => {
+            const isCollapsed = Boolean(collapsedFolders[folderName]);
+            const favCount = items.filter((t) => t.isFavorite).length;
+
+            return (
+              <div key={folderName} className="bl-card rounded-3xl p-3 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCollapsedFolders((prev) => ({
+                      ...prev,
+                      [folderName]: !prev[folderName],
+                    }))
+                  }
+                  className="w-full flex items-center justify-between gap-2 px-1 py-1 text-left"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        background: "var(--bl-accent-soft)",
+                        color: "var(--bl-accent)",
+                      }}
+                    >
+                      <FolderOpen className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-black truncate">{folderName}</div>
+                      <div className="text-xs bl-muted">
+                        {items.length} workout{items.length === 1 ? "" : "s"}
+                        {favCount > 0 ? ` · ${favCount} ⭐` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 bl-muted shrink-0 transition-transform duration-200 ${
+                      isCollapsed ? "-rotate-90" : ""
+                    }`}
+                  />
+                </button>
+
+                {!isCollapsed && (
+                  <div className="space-y-2 pt-1">
+                    {items.map((tpl) => (
+                      <div
+                        key={tpl.id}
+                        className="bl-card-2 bl-card-hover rounded-2xl p-3.5 flex items-center justify-between gap-3"
+                        style={{
+                          borderColor: tpl.isFavorite
+                            ? "rgba(245,158,11,0.45)"
+                            : undefined,
+                        }}
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-extrabold truncate">
+                              {tpl.name}
+                            </span>
+                            {tpl.isFavorite && (
+                              <span className="text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-bold shrink-0">
+                                ⭐ Fav
+                              </span>
+                            )}
+                          </div>
+                          {tpl.focus && (
+                            <div className="text-xs bl-muted truncate">{tpl.focus}</div>
+                          )}
+                          <div className="text-xs bl-muted">
+                            {tpl.exercises.length} exercises:{" "}
+                            {tpl.exercises
+                              .slice(0, 3)
+                              .map((e) => e.exerciseName)
+                              .join(", ")}
+                            {tpl.exercises.length > 3 ? "..." : ""}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            onClick={() => void toggleFavoriteTemplate(tpl)}
+                            title={
+                              tpl.isFavorite
+                                ? "Unfavorite split"
+                                : "Star as favorite split"
+                            }
+                            aria-label={
+                              tpl.isFavorite
+                                ? `Unfavorite ${tpl.name}`
+                                : `Favorite ${tpl.name}`
+                            }
+                            className="w-9 h-9 rounded-xl bl-card flex items-center justify-center hover:text-amber-400 transition-colors"
+                            style={{
+                              color: tpl.isFavorite ? "#F59E0B" : "var(--bl-muted)",
+                            }}
+                          >
+                            <Star
+                              className={`w-4 h-4 ${tpl.isFavorite ? "fill-current" : ""}`}
+                            />
+                          </button>
+                          <button
+                            onClick={() => openEditTemplate(tpl)}
+                            title="Edit split"
+                            aria-label={`Edit ${tpl.name}`}
+                            className="w-9 h-9 rounded-xl bl-card flex items-center justify-center bl-muted hover:text-emerald-400"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => void deleteTemplate(tpl)}
+                            title="Delete split"
+                            aria-label={`Delete ${tpl.name}`}
+                            className="w-9 h-9 rounded-xl bl-card flex items-center justify-center bl-muted hover:text-rose-400"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => void startTemplate(tpl.id)}
+                            className="px-3.5 h-9 rounded-xl text-xs font-extrabold bl-card inline-flex items-center gap-1 text-lime-400 hover:opacity-90"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" /> Start
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-              {tpl.focus && <div className="text-xs bl-muted truncate">{tpl.focus}</div>}
-              <div className="text-xs bl-muted">
-                {tpl.exercises.length} exercises:{" "}
-                {tpl.exercises
-                  .slice(0, 3)
-                  .map((e) => e.exerciseName)
-                  .join(", ")}
-                {tpl.exercises.length > 3 ? "..." : ""}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => void toggleFavoriteTemplate(tpl)}
-                title={tpl.isFavorite ? "Unfavorite split" : "Star as favorite split"}
-                aria-label={tpl.isFavorite ? `Unfavorite ${tpl.name}` : `Favorite ${tpl.name}`}
-                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center hover:text-amber-400 transition-colors"
-                style={{ color: tpl.isFavorite ? "#F59E0B" : "var(--bl-muted)" }}
-              >
-                <Star className={`w-4 h-4 ${tpl.isFavorite ? "fill-current" : ""}`} />
-              </button>
-              <button
-                onClick={() => openEditTemplate(tpl)}
-                title="Edit split"
-                aria-label={`Edit ${tpl.name}`}
-                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-emerald-400"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => void deleteTemplate(tpl)}
-                title="Delete split"
-                aria-label={`Delete ${tpl.name}`}
-                className="w-9 h-9 rounded-xl bl-card-2 flex items-center justify-center bl-muted hover:text-rose-400"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => void startTemplate(tpl.id)}
-                className="px-3.5 h-9 rounded-xl text-xs font-extrabold bl-card-2 inline-flex items-center gap-1 text-lime-400 hover:opacity-90"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" /> Start
-              </button>
-            </div>
-          </div>
-        ))}
+            );
+          });
+        })()}
       </div>
 
       {/* Recent Completed Sessions (Clickable for Full Breakdown!) */}
@@ -1335,6 +1424,33 @@ export function WorkoutsView({
               placeholder="Focus (e.g., Chest · Back · Arms)"
               className="w-full rounded-xl px-3 py-2.5 text-xs bl-card-2"
             />
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={tplFolder}
+                onChange={(e) => setTplFolder(e.target.value)}
+                placeholder="Folder (e.g., Full Body Every Other Day)"
+                className="w-full rounded-xl px-3 py-2.5 text-xs bl-card-2"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from(
+                  new Set([
+                    "Full Body Every Other Day",
+                    "Push / Pull / Legs",
+                    ...templates.map((t) => t.folder).filter(Boolean),
+                  ])
+                ).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setTplFolder(f)}
+                    className="px-2.5 py-1 rounded-lg bl-card-2 text-xs bl-muted hover:text-emerald-400"
+                  >
+                    📁 {f}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="space-y-1.5">
               <div className="text-xs font-bold bl-muted">
                 Select Exercises ({selectedExIds.length} selected)

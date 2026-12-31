@@ -111,6 +111,7 @@ export const workoutTemplates = pgTable("workout_templates", {
     .references(() => userProfile.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   focus: text("focus").notNull().default(""),
+  folder: text("folder").notNull().default(""),
   isFavorite: boolean("is_favorite").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

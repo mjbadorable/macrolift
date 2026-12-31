@@ -54,6 +54,7 @@ export async function PATCH(
     .set({
       name: parsed.data.name,
       focus: parsed.data.focus,
+      folder: parsed.data.folder,
     })
     .where(eq(workoutTemplates.id, numId))
     .returning();

@@ -91,6 +91,7 @@ const INIT_STATEMENTS = [
     user_id TEXT NOT NULL REFERENCES user_profile(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     focus TEXT NOT NULL DEFAULT '',
+    folder TEXT NOT NULL DEFAULT '',
     is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`,
@@ -161,10 +162,13 @@ export async function getDb(): Promise<DrizzleDB> {
         await sql(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
         await sql(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
         await sql(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
+        await sql(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS folder TEXT NOT NULL DEFAULT ''`);
         await sql(`DELETE FROM workout_templates WHERE id NOT IN (SELECT MIN(id) FROM workout_templates GROUP BY user_id, name)`);
         await sql(`DELETE FROM exercises WHERE id NOT IN (SELECT MIN(id) FROM exercises GROUP BY user_id, name)`);
         await sql(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
         await sql(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
+        await sql(`UPDATE workout_templates SET folder = 'Full Body Every Other Day' WHERE folder = '' AND name IN ('Day A — Monday', 'Day B — Wednesday', 'Day C — Friday')`);
+        await sql(`UPDATE workout_templates SET folder = 'Push / Pull / Legs' WHERE folder = '' AND name IN ('Push Day A', 'Pull Day B', 'Leg Day')`);
         await ensureCustomProgram(db);
       }
       globalForDb.__budokliftDb = db;
@@ -185,8 +189,11 @@ export async function getDb(): Promise<DrizzleDB> {
     await client.exec(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
     await client.exec(`ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS trainer_starter TEXT NOT NULL DEFAULT 'machop'`);
     await client.exec(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE`);
+    await client.exec(`ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS folder TEXT NOT NULL DEFAULT ''`);
     await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS workout_templates_user_name_idx ON workout_templates(user_id, name)`);
     await client.exec(`CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_name_idx ON exercises(user_id, name)`);
+    await client.exec(`UPDATE workout_templates SET folder = 'Full Body Every Other Day' WHERE folder = '' AND name IN ('Day A — Monday', 'Day B — Wednesday', 'Day C — Friday')`);
+    await client.exec(`UPDATE workout_templates SET folder = 'Push / Pull / Legs' WHERE folder = '' AND name IN ('Push Day A', 'Pull Day B', 'Leg Day')`);
     const db = drizzlePglite(client, { schema });
     globalForDb.__budokliftPglite = client;
     globalForDb.__budokliftDb = db;

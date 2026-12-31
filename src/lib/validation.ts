@@ -101,6 +101,7 @@ export const exerciseNoteUpdateSchema = z.object({
 export const templateCreateSchema = z.object({
   name: z.string().trim().min(1).max(80),
   focus: z.string().trim().max(120).default(""),
+  folder: z.string().trim().max(80).default(""),
   exercises: z
     .array(
       z.object({

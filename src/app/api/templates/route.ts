@@ -60,6 +60,7 @@ export async function POST(req: Request) {
       userId: auth.userId,
       name: parsed.data.name,
       focus: parsed.data.focus,
+      folder: parsed.data.folder,
     })
     .returning();
 
