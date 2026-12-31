@@ -29,6 +29,7 @@ async function buildSessionDetail(userId: string, sessionId: number) {
       setNumber: workoutSets.setNumber,
       weightKg: workoutSets.weightKg,
       reps: workoutSets.reps,
+      setType: workoutSets.setType,
       completed: workoutSets.completed,
       isPr: workoutSets.isPr,
       exerciseName: exercises.name,
@@ -93,6 +94,7 @@ async function buildSessionDetail(userId: string, sessionId: number) {
         setNumber: number;
         weightKg: number;
         reps: number;
+        setType: string;
         completed: boolean;
         isPr: boolean;
         prev: { weightKg: number; reps: number } | null;
@@ -115,6 +117,7 @@ async function buildSessionDetail(userId: string, sessionId: number) {
       setNumber: s.setNumber,
       weightKg: s.weightKg,
       reps: s.reps,
+      setType: s.setType,
       completed: s.completed,
       isPr: s.isPr,
       prev: prevByEx.get(s.exerciseId)?.get(s.setNumber) ?? null,

@@ -152,6 +152,7 @@ export const workoutSets = pgTable("workout_sets", {
   setNumber: integer("set_number").notNull(),
   weightKg: doublePrecision("weight_kg").notNull().default(0),
   reps: integer("reps").notNull().default(0),
+  setType: text("set_type").notNull().default("normal"), // normal | warmup | dropset | failure
   completed: boolean("completed").notNull().default(false),
   isPr: boolean("is_pr").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),

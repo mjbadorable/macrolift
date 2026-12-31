@@ -1,12 +1,31 @@
 "use client";
 
-import { Sparkles, Dumbbell, Droplets, Scale, Flame, ChevronRight } from "lucide-react";
-import type { ActiveSession, DailyMetrics, FoodLog, Profile, WorkoutTemplate } from "@/lib/types";
+import {
+  Sparkles,
+  Dumbbell,
+  Droplets,
+  Scale,
+  Flame,
+  ChevronRight,
+  ChevronLeft,
+  Target,
+} from "lucide-react";
+import type {
+  ActiveSession,
+  DailyMetrics,
+  FoodLog,
+  Profile,
+  SavedMeal,
+  WorkoutTemplate,
+} from "@/lib/types";
 import { kgToDisplay } from "@/lib/nutrition";
 
 interface TodayViewProps {
+  date: string;
+  onDateChange: (nextDate: string) => void;
   profile: Profile;
   logs: FoodLog[];
+  favorites: SavedMeal[];
   metrics: DailyMetrics;
   streakDays: number;
   activeSession: ActiveSession | null;
@@ -15,12 +34,35 @@ interface TodayViewProps {
   onAddWater: () => void;
   onLogWeight: () => void;
   onOpenFoodTab: () => void;
+  onQuickLogSuggestion: (meal: {
+    name: string;
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  }) => void;
   onStartOrResumeWorkout: (templateId?: number) => void;
 }
 
+const PROTEIN_BOOSTERS = [
+  { name: "Whey Protein (1 scoop)", calories: 120, protein: 25, carbs: 3, fat: 1 },
+  { name: "Grilled Chicken Breast (150g)", calories: 248, protein: 46, carbs: 0, fat: 5 },
+  { name: "Canned Tuna in Water (1 can)", calories: 130, protein: 28, carbs: 0, fat: 1 },
+  { name: "3x Boiled Eggs", calories: 216, protein: 18, carbs: 3, fat: 15 },
+];
+
+function shiftDate(iso: string, deltaDays: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
+
 export function TodayView({
+  date,
+  onDateChange,
   profile,
   logs,
+  favorites,
   metrics,
   streakDays,
   activeSession,
@@ -29,6 +71,7 @@ export function TodayView({
   onAddWater,
   onLogWeight,
   onOpenFoodTab,
+  onQuickLogSuggestion,
   onStartOrResumeWorkout,
 }: TodayViewProps) {
   const totals = logs.reduce(
@@ -56,8 +99,73 @@ export function TodayView({
   const displayWeight = kgToDisplay(metrics.bodyweightKg ?? profile.weightKg, profile.unit);
   const nextTemplate = templates[0];
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const yesterdayIso = shiftDate(todayIso, -1);
+  const dayLabel =
+    date === todayIso
+      ? "Today"
+      : date === yesterdayIso
+      ? "Yesterday"
+      : new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+
+  const remainingProtein = Math.max(0, profile.targetProtein - totals.p);
+  const proteinSuggestions = (() => {
+    if (remainingProtein < 15 || remaining < 100) return [];
+    const pool = [
+      ...favorites.map((f) => ({
+        name: f.name,
+        calories: f.calories,
+        protein: f.protein,
+        carbs: f.carbs,
+        fat: f.fat,
+      })),
+      ...PROTEIN_BOOSTERS,
+    ];
+    const seen = new Set<string>();
+    return pool
+      .filter((item) => {
+        const key = item.name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return item.protein >= 15 && item.calories <= remaining + 60;
+      })
+      .sort((a, b) => b.protein / Math.max(1, b.calories) - a.protein / Math.max(1, a.calories))
+      .slice(0, 3);
+  })();
+
   return (
     <div className="space-y-4">
+      {/* Quick Day Switcher */}
+      <div className="flex items-center justify-between bl-card rounded-2xl px-2 py-1.5">
+        <button
+          onClick={() => onDateChange(shiftDate(date, -1))}
+          aria-label="Previous day"
+          className="w-9 h-9 rounded-xl flex items-center justify-center bl-muted hover:text-emerald-400"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => onDateChange(todayIso)}
+          className="text-xs font-extrabold tracking-tight px-3 py-1 rounded-lg hover:text-emerald-400"
+        >
+          {dayLabel}
+          {date !== todayIso && (
+            <span className="ml-1.5 text-emerald-400 font-semibold">· Tap for Today</span>
+          )}
+        </button>
+        <button
+          onClick={() => onDateChange(shiftDate(date, 1))}
+          aria-label="Next day"
+          className="w-9 h-9 rounded-xl flex items-center justify-center bl-muted hover:text-emerald-400"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
       {/* Bitalyze-inspired Calorie Ring & Macro Card */}
       <div className="bl-card rounded-3xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -176,6 +284,29 @@ export function TodayView({
             {activeSession ? `Resume ${activeSession.name}` : `Start ${nextTemplate?.name ?? "Workout"}`}
           </button>
         </div>
+
+        {/* Hit Remaining Protein Suggestion Pill */}
+        {proteinSuggestions.length > 0 && (
+          <div className="pt-2 border-t space-y-2" style={{ borderColor: "var(--bl-border)" }}>
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-emerald-400 flex items-center gap-1">
+                <Target className="w-3.5 h-3.5" /> Need {remainingProtein}g protein in {remaining} kcal
+              </span>
+              <span className="bl-muted">1-tap add</span>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {proteinSuggestions.map((s) => (
+                <button
+                  key={s.name}
+                  onClick={() => onQuickLogSuggestion(s)}
+                  className="px-3 py-1.5 rounded-xl bl-card-2 text-xs font-semibold whitespace-nowrap shrink-0 hover:border-emerald-400/50 transition-colors"
+                >
+                  + {s.name} <span className="text-emerald-400 font-bold">({s.protein}g P)</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Water & Bodyweight Widgets */}

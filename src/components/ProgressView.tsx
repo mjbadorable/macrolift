@@ -102,6 +102,10 @@ export function ProgressView({
     100,
     Math.round((avg7Protein / Math.max(1, profile.targetProtein)) * 100)
   );
+  const proteinHitDays = nutBars.filter(
+    (b) => b.protein >= profile.targetProtein * 0.9
+  ).length;
+  const workoutsLast7 = last21.slice(-7).filter((d) => d.trained).length;
 
   return (
     <div className="space-y-4">
@@ -125,6 +129,42 @@ export function ProgressView({
               {d}D
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Weekly Check-In Summary Card */}
+      <div
+        className="rounded-2xl p-4 space-y-2.5"
+        style={{
+          background: "var(--bl-accent-soft)",
+          border: "1px solid rgba(16,185,129,0.28)",
+        }}
+      >
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-extrabold uppercase tracking-wider" style={{ color: "var(--bl-accent)" }}>
+            Weekly Check-In Recap
+          </span>
+          <span className="bl-muted font-semibold">Last 7 days</span>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bl-card rounded-xl p-2.5">
+            <div className="text-sm font-extrabold tabular-nums">
+              {proteinHitDays}/{Math.max(1, nutBars.length)}d
+            </div>
+            <div className="text-xs bl-muted">Protein Hit</div>
+          </div>
+          <div className="bl-card rounded-xl p-2.5">
+            <div className="text-sm font-extrabold text-emerald-400 tabular-nums">
+              {workoutsLast7}
+            </div>
+            <div className="text-xs bl-muted">Workouts</div>
+          </div>
+          <div className="bl-card rounded-xl p-2.5">
+            <div className="text-sm font-extrabold tabular-nums">
+              {bwDelta > 0 ? `+${bwDelta}` : bwDelta} {profile.unit}
+            </div>
+            <div className="text-xs bl-muted">Weight Δ</div>
+          </div>
         </div>
       </div>
 

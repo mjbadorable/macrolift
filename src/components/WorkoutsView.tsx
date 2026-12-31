@@ -16,12 +16,15 @@ import {
   Disc,
   Sparkles,
   Search,
+  ArrowLeftRight,
+  ChevronRight,
 } from "lucide-react";
 import type {
   ActiveSession,
   Exercise,
   Profile,
   SessionHistoryItem,
+  SetType,
   WorkoutTemplate,
 } from "@/lib/types";
 import { displayToKg, kgToDisplay } from "@/lib/nutrition";
@@ -44,6 +47,37 @@ interface WorkoutSummary {
   totalVolDisplay: number;
   doneSets: number;
   prs: Array<{ exerciseName: string; weightDisplay: number; reps: number }>;
+}
+
+interface SessionDetailData {
+  id: number;
+  name: string;
+  completedAt: string | null;
+  durationSec: number;
+  totalVolumeKg: number;
+  completedSets: number;
+  prCount: number;
+  exercises: Array<{
+    exerciseId: number;
+    name: string;
+    muscleGroup: string;
+    sets: Array<{
+      id: number;
+      setNumber: number;
+      weightKg: number;
+      reps: number;
+      setType: string;
+      completed: boolean;
+      isPr: boolean;
+    }>;
+  }>;
+}
+
+const SET_TYPE_ORDER: SetType[] = ["normal", "warmup", "dropset", "failure"];
+
+function nextSetType(current: SetType | string): SetType {
+  const idx = SET_TYPE_ORDER.indexOf(current as SetType);
+  return SET_TYPE_ORDER[(idx + 1) % SET_TYPE_ORDER.length];
 }
 
 function fmtTime(sec: number): string {
@@ -100,9 +134,18 @@ export function WorkoutsView({
     weight: 60,
   });
 
-  // Add Exercise Mid-Workout modal
+  // Add Exercise & Swap Exercise Mid-Workout modals
   const [showAddExToSession, setShowAddExToSession] = useState(false);
+  const [swapTargetEx, setSwapTargetEx] = useState<{
+    exerciseId: number;
+    name: string;
+    muscleGroup: string;
+  } | null>(null);
   const [exSearch, setExSearch] = useState("");
+
+  // History Session Detail modal
+  const [historyDetail, setHistoryDetail] = useState<SessionDetailData | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Post-Workout Summary modal & 2-step discard confirmation
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
@@ -167,7 +210,7 @@ export function WorkoutsView({
 
   async function updateSet(
     setId: number,
-    patch: { weightKg?: number; reps?: number; completed?: boolean }
+    patch: { weightKg?: number; reps?: number; setType?: SetType; completed?: boolean }
   ) {
     const res = await fetch(`/api/sessions/sets/${setId}`, {
       method: "PATCH",
@@ -217,6 +260,37 @@ export function WorkoutsView({
     setExSearch("");
     onToast(`+ Added ${ex.name} to session`);
     await onRefresh();
+  }
+
+  async function swapExerciseInSession(toEx: Exercise) {
+    if (!activeSession || !swapTargetEx) return;
+    const res = await fetch(`/api/sessions/${activeSession.id}/swap`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fromExerciseId: swapTargetEx.exerciseId,
+        toExerciseId: toEx.id,
+      }),
+    });
+    if (res.ok) {
+      setSwapTargetEx(null);
+      setExSearch("");
+      onToast(`⇄ Swapped to ${toEx.name}`);
+      await onRefresh();
+    }
+  }
+
+  async function openHistoryDetail(sessionId: number) {
+    setLoadingDetail(true);
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}`);
+      if (res.ok) {
+        const data = (await res.json()) as { session: SessionDetailData };
+        setHistoryDetail(data.session);
+      }
+    } finally {
+      setLoadingDetail(false);
+    }
   }
 
   async function savePinnedNote(exerciseId: number) {
@@ -372,7 +446,7 @@ export function WorkoutsView({
     activeSession.exercises.forEach((ex) =>
       ex.sets.forEach((s) => {
         if (s.completed) {
-          totalVolKg += s.weightKg * s.reps;
+          if (s.setType !== "warmup") totalVolKg += s.weightKg * s.reps;
           doneSets++;
         }
       })
@@ -529,6 +603,21 @@ export function WorkoutsView({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
+                      onClick={() => {
+                        setSwapTargetEx({
+                          exerciseId: ex.exerciseId,
+                          name: ex.name,
+                          muscleGroup: ex.muscleGroup,
+                        });
+                        setExSearch("");
+                      }}
+                      title="Swap exercise"
+                      aria-label={`Swap ${ex.name}`}
+                      className="px-2 py-1 rounded-lg bl-card-2 text-xs font-semibold bl-muted hover:text-sky-400 inline-flex items-center gap-1"
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5 text-sky-400" />
+                    </button>
+                    <button
                       onClick={() =>
                         setPlateCalc({
                           open: true,
@@ -608,8 +697,32 @@ export function WorkoutsView({
                             : "var(--bl-surface-2)",
                         }}
                       >
-                        <div className="col-span-2 flex items-center gap-1 text-xs font-extrabold pl-1">
-                          <span>{s.setNumber}</span>
+                        <div className="col-span-2 flex items-center gap-1 text-xs font-extrabold pl-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateSet(s.id, { setType: nextSetType(s.setType) })
+                            }
+                            title="Tap to cycle set tag: Normal → Warmup (W) → Dropset (D) → Failure (F)"
+                            aria-label={`Set ${s.setNumber} type ${s.setType}. Tap to change.`}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-black transition-colors ${
+                              s.setType === "warmup"
+                                ? "bg-amber-500/20 text-amber-400"
+                                : s.setType === "dropset"
+                                ? "bg-sky-500/20 text-sky-400"
+                                : s.setType === "failure"
+                                ? "bg-rose-500/20 text-rose-400"
+                                : "bl-card"
+                            }`}
+                          >
+                            {s.setType === "warmup"
+                              ? "W"
+                              : s.setType === "dropset"
+                              ? "D"
+                              : s.setType === "failure"
+                              ? "F"
+                              : s.setNumber}
+                          </button>
                           {s.isPr && (
                             <span title="Personal Record!">
                               <Trophy className="w-3.5 h-3.5 text-lime-400" />
@@ -751,6 +864,73 @@ export function WorkoutsView({
           </div>
         )}
 
+        {/* Swap Exercise Mid-Workout Modal */}
+        {swapTargetEx && (
+          <div
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+            style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(4px)" }}
+            onClick={() => setSwapTargetEx(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Swap Exercise"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bl-card rounded-3xl p-5 space-y-3.5 max-h-[85vh] flex flex-col"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-extrabold">Swap {swapTargetEx.name}</div>
+                  <div className="text-xs bl-muted">
+                    Showing {swapTargetEx.muscleGroup} alternatives first
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSwapTargetEx(null)}
+                  aria-label="Close"
+                  className="w-8 h-8 rounded-full bl-card-2 flex items-center justify-center bl-muted"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="relative">
+                <Search className="w-4 h-4 bl-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={exSearch}
+                  onChange={(e) => setExSearch(e.target.value)}
+                  placeholder="Search replacement exercise..."
+                  className="w-full rounded-xl pl-9 pr-3 py-2 text-xs bl-card-2"
+                />
+              </div>
+              <div className="overflow-y-auto space-y-1.5 pr-1 flex-1">
+                {[...filteredLibrary]
+                  .filter((e) => e.id !== swapTargetEx.exerciseId)
+                  .sort((a, b) => {
+                    const aMatch = a.muscleGroup === swapTargetEx.muscleGroup ? 0 : 1;
+                    const bMatch = b.muscleGroup === swapTargetEx.muscleGroup ? 0 : 1;
+                    return aMatch - bMatch;
+                  })
+                  .map((ex) => (
+                    <button
+                      key={ex.id}
+                      onClick={() => void swapExerciseInSession(ex)}
+                      className="w-full text-left px-3.5 py-2.5 rounded-xl bl-card-2 hover:border-sky-400/50 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-bold">{ex.name}</div>
+                        <div className="bl-muted">
+                          {ex.muscleGroup} · {ex.equipment}
+                        </div>
+                      </div>
+                      <ArrowLeftRight className="w-4 h-4 text-sky-400 shrink-0" />
+                    </button>
+                  ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         <PlateCalculatorModal
           open={plateCalc.open}
           initialWeight={plateCalc.weight}
@@ -868,17 +1048,18 @@ export function WorkoutsView({
         ))}
       </div>
 
-      {/* Recent Completed Sessions */}
+      {/* Recent Completed Sessions (Clickable for Full Breakdown!) */}
       {history.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider bl-muted px-1">
-            Recent Completed Sessions
+            Recent Completed Sessions {loadingDetail ? "· Loading..." : "(Tap to inspect)"}
           </div>
           <div className="space-y-2">
-            {history.slice(0, 6).map((h) => (
-              <div
+            {history.slice(0, 8).map((h) => (
+              <button
                 key={h.id}
-                className="bl-card rounded-2xl px-4 py-3 flex items-center justify-between text-xs"
+                onClick={() => void openHistoryDetail(h.id)}
+                className="w-full bl-card rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-left hover:border-emerald-400/50 transition-colors"
               >
                 <div className="flex items-center gap-2.5">
                   <Dumbbell className="w-4 h-4 text-emerald-400" />
@@ -887,6 +1068,7 @@ export function WorkoutsView({
                     <div className="bl-muted">
                       {h.completedAt
                         ? new Date(h.completedAt).toLocaleDateString(undefined, {
+                            weekday: "short",
                             month: "short",
                             day: "numeric",
                           })
@@ -894,11 +1076,112 @@ export function WorkoutsView({
                     </div>
                   </div>
                 </div>
-                <span className="font-semibold bl-muted tabular-nums">
-                  {Math.max(1, Math.round(h.durationSec / 60))} min
-                </span>
-              </div>
+                <div className="flex items-center gap-1.5 bl-muted">
+                  <span className="font-semibold tabular-nums">
+                    {Math.max(1, Math.round(h.durationSec / 60))} min
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </div>
+              </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Completed Workout History Detail Modal */}
+      {historyDetail && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+          style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(4px)" }}
+          onClick={() => setHistoryDetail(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${historyDetail.name} details`}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bl-card rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-base font-extrabold">{historyDetail.name}</div>
+                <div className="text-xs bl-muted">
+                  {historyDetail.completedAt
+                    ? new Date(historyDetail.completedAt).toLocaleDateString(undefined, {
+                        weekday: "long",
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : ""}
+                </div>
+              </div>
+              <button
+                onClick={() => setHistoryDetail(null)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full bl-card-2 flex items-center justify-center bl-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bl-card-2 rounded-2xl p-2.5">
+                <div className="text-sm font-extrabold tabular-nums">
+                  {Math.max(1, Math.round(historyDetail.durationSec / 60))}m
+                </div>
+                <div className="text-xs bl-muted">Duration</div>
+              </div>
+              <div className="bl-card-2 rounded-2xl p-2.5">
+                <div className="text-sm font-extrabold tabular-nums">
+                  {Math.round(
+                    kgToDisplay(historyDetail.totalVolumeKg, profile.unit)
+                  ).toLocaleString()}
+                </div>
+                <div className="text-xs bl-muted">Vol ({profile.unit})</div>
+              </div>
+              <div className="bl-card-2 rounded-2xl p-2.5">
+                <div className="text-sm font-extrabold text-lime-400 tabular-nums">
+                  {historyDetail.completedSets}
+                  {historyDetail.prCount > 0 ? ` · 🏆${historyDetail.prCount}` : ""}
+                </div>
+                <div className="text-xs bl-muted">Sets</div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {historyDetail.exercises.map((ex) => (
+                <div key={ex.exerciseId} className="bl-card-2 rounded-2xl p-3 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold">{ex.name}</span>
+                    <span className="bl-muted">{ex.muscleGroup}</span>
+                  </div>
+                  <div className="space-y-1">
+                    {ex.sets
+                      .filter((s) => s.completed)
+                      .map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between tabular-nums"
+                        >
+                          <span className="bl-muted">
+                            {s.setType === "warmup"
+                              ? "Warmup"
+                              : s.setType === "dropset"
+                              ? "Dropset"
+                              : s.setType === "failure"
+                              ? "Failure"
+                              : `Set ${s.setNumber}`}
+                          </span>
+                          <span className="font-bold flex items-center gap-1.5">
+                            {kgToDisplay(s.weightKg, profile.unit)} {profile.unit} × {s.reps}
+                            {s.isPr && <Trophy className="w-3.5 h-3.5 text-lime-400" />}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

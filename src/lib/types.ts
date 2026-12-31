@@ -72,11 +72,14 @@ export interface WorkoutTemplate {
   }>;
 }
 
+export type SetType = "normal" | "warmup" | "dropset" | "failure";
+
 export interface ActiveSessionSet {
   id: number;
   setNumber: number;
   weightKg: number;
   reps: number;
+  setType: SetType;
   completed: boolean;
   isPr: boolean;
   prev: { weightKg: number; reps: number } | null;

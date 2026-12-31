@@ -169,8 +169,18 @@ export function BudokLiftApp() {
       if (localStorage.getItem("macrolift_sidebar_collapsed") === "1") {
         setSidebarCollapsed(true);
       }
+      // Deep-link quick launch support (e.g. /?quick=scale, /?quick=barcode, /?quick=workout)
+      const params = new URLSearchParams(window.location.search);
+      const quick = params.get("quick");
+      if (quick === "scale" || quick === "barcode" || quick === "ai" || quick === "manual") {
+        setAiModal({ open: true, mode: quick, slot: "Lunch" });
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (quick === "workout") {
+        setTab("workouts");
+        window.history.replaceState({}, "", window.location.pathname);
+      }
     } catch {
-      // Ignore storage errors
+      // Ignore storage/URL errors
     }
   }, []);
 
@@ -515,8 +525,11 @@ export function BudokLiftApp() {
         <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-28 md:pb-10">
           {tab === "today" && (
             <TodayView
+              date={date}
+              onDateChange={setDate}
               profile={profile}
               logs={logs}
+              favorites={favorites}
               metrics={metrics}
               streakDays={progress?.streakDays ?? 0}
               activeSession={activeSession}
@@ -525,6 +538,9 @@ export function BudokLiftApp() {
               onAddWater={() => void handleAddWater()}
               onLogWeight={openWeightPrompt}
               onOpenFoodTab={() => setTab("food")}
+              onQuickLogSuggestion={(s) =>
+                void handleLogFavorite({ id: 0, ...s })
+              }
               onStartOrResumeWorkout={(tplId) => void handleStartOrResumeWorkout(tplId)}
             />
           )}

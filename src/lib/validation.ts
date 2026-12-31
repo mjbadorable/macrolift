@@ -118,7 +118,21 @@ export const sessionStartSchema = z.object({
 export const setUpdateSchema = z.object({
   weightKg: z.number().min(0).max(1000).optional(),
   reps: z.number().int().min(0).max(200).optional(),
+  setType: z.enum(["normal", "warmup", "dropset", "failure"]).optional(),
   completed: z.boolean().optional(),
+});
+
+export const sessionSwapSchema = z.object({
+  fromExerciseId: z.number().int().positive(),
+  toExerciseId: z.number().int().positive(),
+});
+
+export const savedMealCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  calories: z.number().int().min(0).max(10000),
+  protein: z.number().int().min(0).max(500),
+  carbs: z.number().int().min(0).max(1000),
+  fat: z.number().int().min(0).max(500),
 });
 
 export const setAddSchema = z.object({

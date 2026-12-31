@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, PenLine, Copy, Plus, Trash2, Pencil, X, BookmarkCheck, Scale, ScanBarcode } from "lucide-react";
+import { Sparkles, PenLine, Copy, Plus, Trash2, Pencil, X, BookmarkCheck, Scale, ScanBarcode, ChefHat } from "lucide-react";
 import type { FoodLog, MealSlot, Profile, SavedMeal } from "@/lib/types";
 import type { FoodModalMode } from "./AiFoodModal";
 import { CustomSelect } from "./CustomSelect";
 import { NumericInput } from "./NumericInput";
+import { RecipeBuilderModal } from "./RecipeBuilderModal";
 
 interface FoodViewProps {
   date: string;
@@ -40,9 +41,10 @@ export function FoodView({
   const [editingLog, setEditingLog] = useState<FoodLog | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Manage My Meals modal state
+  // Manage My Meals & Recipe Builder modals
   const [manageFavsOpen, setManageFavsOpen] = useState(false);
   const [editingFav, setEditingFav] = useState<SavedMeal | null>(null);
+  const [recipeOpen, setRecipeOpen] = useState(false);
 
   const totals = logs.reduce(
     (acc, m) => ({
@@ -164,12 +166,20 @@ export function FoodView({
             <span className="text-xs font-bold uppercase tracking-wider bl-muted">
               My Meals (1-Tap Re-log)
             </span>
-            <button
-              onClick={() => setManageFavsOpen(true)}
-              className="text-xs font-bold text-emerald-400 hover:underline"
-            >
-              Manage
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setRecipeOpen(true)}
+                className="text-xs font-bold text-emerald-400 hover:underline inline-flex items-center gap-1"
+              >
+                <ChefHat className="w-3.5 h-3.5" /> Recipe Prep
+              </button>
+              <button
+                onClick={() => setManageFavsOpen(true)}
+                className="text-xs font-bold bl-muted hover:text-emerald-400"
+              >
+                Manage
+              </button>
+            </div>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {favorites.map((meal) => (
@@ -497,6 +507,15 @@ export function FoodView({
           </div>
         </div>
       )}
+      <RecipeBuilderModal
+        open={recipeOpen}
+        date={date}
+        onClose={() => setRecipeOpen(false)}
+        onSaved={async (msg) => {
+          onToast(msg);
+          await onRefresh();
+        }}
+      />
     </div>
   );
 }

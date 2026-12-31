@@ -43,11 +43,12 @@ export async function PATCH(
   const current = rows[0].set;
   const nextWeight = parsed.data.weightKg ?? current.weightKg;
   const nextReps = parsed.data.reps ?? current.reps;
+  const nextSetType = parsed.data.setType ?? current.setType;
   const nextCompleted = parsed.data.completed ?? current.completed;
 
-  // Automatic PR detection when set is completed with weight > 0
+  // Automatic PR detection for working sets (warmups excluded)
   let isPr = false;
-  if (nextCompleted && nextWeight > 0 && nextReps > 0) {
+  if (nextCompleted && nextSetType !== "warmup" && nextWeight > 0 && nextReps > 0) {
     const currentScore = estimate1RM(nextWeight, nextReps);
     const pastSets = await db
       .select({
@@ -78,6 +79,7 @@ export async function PATCH(
     .set({
       weightKg: nextWeight,
       reps: nextReps,
+      setType: nextSetType,
       completed: nextCompleted,
       isPr,
     })

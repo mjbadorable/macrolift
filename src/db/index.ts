@@ -117,6 +117,7 @@ const INIT_STATEMENTS = [
     set_number INTEGER NOT NULL,
     weight_kg DOUBLE PRECISION NOT NULL DEFAULT 0,
     reps INTEGER NOT NULL DEFAULT 0,
+    set_type TEXT NOT NULL DEFAULT 'normal',
     completed BOOLEAN NOT NULL DEFAULT FALSE,
     is_pr BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -153,6 +154,9 @@ export async function getDb(): Promise<DrizzleDB> {
           await sql(stmt);
         }
         await seedInitialData(db);
+      } else {
+        // Idempotent lightweight migration for new columns on existing Neon DBs
+        await sql(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
       }
       globalForDb.__budokliftDb = db;
       return db;
@@ -169,6 +173,7 @@ export async function getDb(): Promise<DrizzleDB> {
     }
 
     await client.exec(INIT_STATEMENTS.join(";\n"));
+    await client.exec(`ALTER TABLE workout_sets ADD COLUMN IF NOT EXISTS set_type TEXT NOT NULL DEFAULT 'normal'`);
     const db = drizzlePglite(client, { schema });
     globalForDb.__budokliftPglite = client;
     globalForDb.__budokliftDb = db;
