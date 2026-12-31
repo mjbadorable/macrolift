@@ -368,7 +368,7 @@ export function BudokLiftApp() {
   ];
 
   return (
-    <div className="min-h-[100dvh] flex flex-col md:flex-row overflow-x-hidden">
+    <div className="min-h-[100dvh] flex flex-col md:flex-row overflow-x-clip">
       {showSplash && (
         <SplashScreen
           name={profile?.name ?? "Marvin"}
@@ -381,7 +381,7 @@ export function BudokLiftApp() {
         <>
       {/* Desktop Sidebar (Collapsible) */}
       <aside
-        className={`hidden md:flex shrink-0 flex-col justify-between p-3 border-r sticky top-0 h-screen transition-all duration-200 ${
+        className={`hidden md:flex shrink-0 flex-col justify-between p-3 border-r sticky top-0 h-[100dvh] transition-all duration-200 ${
           sidebarCollapsed ? "w-[74px]" : "w-60 p-4"
         }`}
         style={{ backgroundColor: "var(--bl-surface)", borderColor: "var(--bl-border)" }}
